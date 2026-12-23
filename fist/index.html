@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>一拳出击 · 左键砸人小游戏</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0a0f1e;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;color:#fff;user-select:none}
+  #game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair;touch-action:none}
+
+  #hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 20px;pointer-events:none;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .logo{width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#ff5a5f,#c1121f);display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 22px rgba(193,18,31,.45), inset 0 -4px 8px rgba(0,0,0,.25);transform:rotate(-6deg)}
+  .brand h1{font-size:20px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .brand p{font-size:11px;letter-spacing:3px;color:#ffd166;font-weight:700;margin-top:1px}
+
+  .enemy{flex:1;min-width:240px;max-width:480px;margin:0 auto}
+  .enemy-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;margin-bottom:6px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .enemy-top .name{letter-spacing:.5px}
+  .enemy-top .name span{color:#ffd166}
+  .enemy-top .hpnum{font-variant-numeric:tabular-nums;color:#fff;font-size:12px;opacity:.9}
+  .hpbar{height:16px;border-radius:999px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.35);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #hpFill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .18s cubic-bezier(.2,.8,.2,1),background .25s;box-shadow:0 0 12px rgba(163,230,53,.6)}
+
+  .stats{display:flex;gap:8px}
+  .stat{background:rgba(10,15,30,.55);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:6px 10px;min-width:58px;text-align:center;backdrop-filter:blur(6px)}
+  .stat span{display:block;font-size:10px;color:#a9b4cc;letter-spacing:.5px;white-space:nowrap}
+  .stat b{display:block;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffd166}
+  .stat b.small{font-size:14px;padding-top:2px}
+
+  #mute{position:fixed;right:20px;bottom:16px;z-index:6;border:1px solid rgba(255,255,255,.18);background:rgba(10,15,30,.6);color:#dfe6f5;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px)}
+  #mute:hover{background:rgba(255,255,255,.12)}
+
+  #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;background:rgba(10,15,30,.62);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 18px;font-size:13px;color:#dbe4f7;white-space:nowrap;backdrop-filter:blur(6px);pointer-events:none}
+  #hint b{color:#ffd166}
+  @media (max-width:720px){
+    #hud{padding:10px 12px;gap:8px}
+    .brand h1{font-size:16px}.brand p{display:none}.brand .logo{width:38px;height:38px;font-size:19px}
+    .enemy{order:3;flex-basis:100%;max-width:none;min-width:0}
+    .stat{padding:5px 7px;min-width:48px}.stat b{font-size:14px}.stat span{font-size:9px}
+    #hint{font-size:11px;padding:7px 12px;bottom:52px}
+    #mute{right:12px;bottom:10px;padding:6px 10px}
+  }
+
+  #result{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,8,18,.72);backdrop-filter:blur(5px);padding:20px;transition:opacity .25s}
+  #result.hidden{opacity:0;pointer-events:none}
+  .panel{width:min(520px,100%);background:linear-gradient(160deg,#1b2440,#111827);border:1px solid rgba(255,209,102,.35);border-radius:24px;padding:28px 26px 24px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(0) scale(1);transition:transform .3s cubic-bezier(.2,1.2,.3,1)}
+  #result.hidden .panel{transform:translateY(18px) scale(.94)}
+  .panel .ko{font-size:54px;font-weight:900;letter-spacing:4px;color:#ffd166;text-shadow:0 4px 0 #b45309,0 10px 30px rgba(255,160,0,.5);line-height:1.05}
+  .panel .sub{margin-top:6px;color:#c7d2e8;font-size:15px;font-weight:700}
+  .panel .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 22px}
+  .panel .cell{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:10px 4px}
+  .panel .cell b{display:block;font-size:19px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+  .panel .cell span{display:block;font-size:11px;color:#a9b4cc;margin-top:2px}
+  #againBtn{width:100%;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:900;letter-spacing:2px;color:#1b1200;background:linear-gradient(135deg,#ffd166,#ff9f1c);cursor:pointer;box-shadow:0 10px 24px rgba(255,159,28,.35);transition:transform .12s,filter .12s}
+  #againBtn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  #againBtn:active{transform:translateY(1px) scale(.99)}
+  @media (max-width:420px){.panel{padding:22px 16px 18px}.panel .ko{font-size:42px}.panel .grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="左键出拳打人小游戏"></canvas>
+
+<div id="hud">
+  <div class="brand">
+    <div class="logo">拳</div>
+    <div><h1>一拳出击</h1><p>FIST SLAM</p></div>
+  </div>
+  <div class="enemy">
+    <div class="enemy-top"><span class="name">对手 · <span>花俊</span></span></div>
+    <div class="hpbar"><div id="hpFill"></div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>连击</span><b id="comboEl">0</b></div>
+    <div class="stat"><span>出拳</span><b id="punchEl">0</b></div>
+    <div class="stat"><span>用时</span><b id="timeEl" class="small">0.0s</b></div>
+    <div class="stat"><span>最快击倒</span><b id="bestEl" class="small">--</b></div>
+  </div>
+</div>
+
+<div id="hint">🖱️ <b>鼠标左键</b> 出拳 &nbsp;·&nbsp; 瞄准 <b>头部</b> 触发暴击</div>
+<button id="mute" type="button">🔊 音效</button>
+
+<div id="result" class="hidden">
+  <div class="panel">
+    <div class="ko">K.O.!</div>
+    <div class="sub" id="resultSub">花俊已被打死</div>
+    <div class="grid">
+      <div class="cell"><b id="rTime">0.0s</b><span>击倒用时</span></div>
+      <div class="cell"><b id="rCombo">0</b><span>最高连击</span></div>
+      <div class="cell"><b id="rPunch">0</b><span>出拳次数</span></div>
+      <div class="cell"><b id="rDmg">0</b><span>总伤害</span></div>
+    </div>
+    <button id="againBtn" type="button">再来一局</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const hpFill = document.getElementById('hpFill');
+  const comboEl = document.getElementById('comboEl');
+  const punchEl = document.getElementById('punchEl');
+  const timeEl = document.getElementById('timeEl');
+  const bestEl = document.getElementById('bestEl');
+  const resultEl = document.getElementById('result');
+  const muteBtn = document.getElementById('mute');
+
+  const MAX_HP = 30;
+  const BEST_KEY = 'fist-slam-best-time-v1';
+  const state = {
+    phase: 'play',          // play | ko
+    hp: MAX_HP,
+    punches: 0,
+    combo: 0,
+    maxCombo: 0,
+    comboLeft: 0,
+    totalDamage: 0,
+    elapsed: 0,
+    started: false,
+    koT: 0,
+    resultShown: false,
+    time: 0
+  };
+
+  let W = 0, H = 0, DPR = 1;
+  let layout = { s: 1, ground: 0, oppX: 0 };
+
+  function resize(){
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    updateLayout();
+  }
+  function updateLayout(){
+    const s = Math.max(0.5, Math.min(1.45, Math.min(W / 820, H / 700)));
+    layout = { s, ground: H * 0.84, oppX: W * 0.68 };
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- 音效 ----------
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio(){
+    if (muted) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(type, f0, f1, dur, vol, delay){
+    const ac = ensureAudio(); if (!ac) return;
+    try {
+      const t0 = ac.currentTime + (delay || 0);
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function noiseBurst(dur, vol, freq, q, delay){
+    const ac = ensureAudio(); if (!ac) return;
+    try {
+      const t0 = ac.currentTime + (delay || 0);
+      const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const filt = ac.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = freq || 1200; filt.Q.value = q || 0.8;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filt); filt.connect(g); g.connect(ac.destination);
+      src.start(t0);
+    } catch (e) {}
+  }
+  function sfxWhoosh(){ noiseBurst(0.14, 0.16, 900, 0.7); tone('sine', 420, 180, 0.11, 0.06); }
+  function sfxHit(crit){
+    tone('sine', 170, 48, 0.22, 0.55);
+    tone('square', 90, 40, 0.1, 0.18);
+    noiseBurst(0.09, 0.35, 500, 0.6);
+    if (crit) tone('triangle', 880, 1500, 0.12, 0.18);
+  }
+  function sfxKO(){
+    tone('sine', 784, 780, 0.5, 0.22);
+    tone('sine', 988, 984, 0.6, 0.2, 0.02);
+    tone('sine', 1319, 1310, 0.7, 0.16, 0.04);
+  }
+
+  // ---------- 状态/数据 ----------
+  const opp = { hitKick: 0, hitFlash: 0, bleed: 0 };
+  const head = { hit: 0 };
+  let shake = 0;
+  let kneel = 0;
+  let kowtow = 0;
+  let kowtowT = -1;
+  const hitWord = { text: '', t: 0, max: 0.55, x: 0, y: 0, crit: false };
+  const particles = [];
+  const floaters = [];
+  const rings = [];
+  const bloodDrops = [];
+  const shards = [];
+  const avatarImg = new Image();
+  let avatarReady = false;
+  const AVATAR_CROP = { sx: 100, sy: 38, sw: 440, sh: 490 };
+  avatarImg.onload = function(){ avatarReady = true; };
+  avatarImg.src = 'avatar.jpg';
+  const plea = { t: 0, max: 1.15, text: '' };
+  const voiceAudios = {};
+  function playPleaVoice(file){
+    if (muted) return;
+    try {
+      let a = voiceAudios[file];
+      if (!a) { a = new Audio(file); a.preload = 'auto'; voiceAudios[file] = a; }
+      a.currentTime = 0;
+      a.volume = 0.95;
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(function(){});
+    } catch (e) {}
+  }
+
+  const punch = { active: false, t: 0, hitAt: 0.105, dur: 0.4, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, ang: 0, crit: false, hitDone: false, dmg: 0 };
+  const pointer = { x: 0, y: 0, inside: false, moved: false };
+
+  // ---------- 工具 ----------
+  const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+  const easeInQuad = t => t * t;
+  const easeOutQuad = t => 1 - (1 - t) * (1 - t);
+  const easeInOutQuad = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function rr(x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function headCenter(){
+    const s = layout.s;
+    return { x: layout.oppX + head.hit * 26 * s, y: layout.ground - 312 * s + Math.sin(state.time * 2.1) * 3 * s + kneel * 90 * s + kowtow * 150 * s };
+  }
+  function fistRest(){
+    const s = layout.s;
+    return { x: W * 0.16, y: H * 0.72 + Math.sin(state.time * 2.2) * 5 * s };
+  }
+  function bestTime(){
+    try { const v = parseFloat(localStorage.getItem(BEST_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch (e) { return null; }
+  }
+  function pointerOverHead(){
+    if (!pointer.inside || !pointer.moved) return false;
+    const h = headCenter();
+    return Math.hypot(pointer.x - h.x, pointer.y - h.y) < 74 * layout.s;
+  }
+
+  // ---------- 出手 ----------
+  function tryPunch(){
+    if (state.phase !== 'play' || punch.active || state.resultShown) return;
+    ensureAudio();
+    state.started = true;
+    const s = layout.s;
+    const rest = fistRest();
+    const h = headCenter();
+    const crit = pointerOverHead();
+    let tx, ty;
+    if (crit) {
+      tx = lerp(h.x, pointer.x, 0.45);
+      ty = lerp(h.y, pointer.y, 0.45);
+    } else {
+      tx = layout.oppX + (Math.random() - 0.5) * 44 * s;
+      ty = layout.ground - (178 + Math.random() * 36) * s + kneel * 90 * s + kowtow * 62 * s;
+    }
+    punch.active = true;
+    punch.t = 0;
+    punch.hitDone = false;
+    punch.crit = crit;
+    punch.from = { x: rest.x, y: H * 0.72 };
+    punch.to = { x: tx, y: ty };
+    punch.ang = Math.atan2(ty - rest.y, tx - rest.x);
+    punch.dmg = (crit ? 22 : 12) + Math.floor(Math.random() * 5) + Math.min(3, Math.floor(state.combo / 4));
+    sfxWhoosh();
+  }
+
+  function applyHit(){
+    const s = layout.s;
+    const crit = punch.crit;
+    state.punches++;
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    state.comboLeft = 1.5;
+    const dmg = punch.dmg;
+    state.totalDamage += dmg;
+    state.hp = Math.max(0, state.hp - 1); // 每次出拳命中扣 1 拳，打满 30 拳才死亡
+
+    head.hit = 1;
+    opp.hitKick = 1;
+    opp.hitFlash = 1;
+    opp.bleed = Math.min(1, opp.bleed + (crit ? 0.30 : 0.16));
+    // 鼻血飞溅
+    const noseX = layout.oppX, noseY = layout.ground - 305 * s + kneel * 90 * s + kowtow * 150 * s;
+    const dropN = crit ? 8 : 4;
+    for (let i = 0; i < dropN; i++) {
+      bloodDrops.push({
+        x: noseX + (Math.random() - 0.5) * 14 * s,
+        y: noseY + Math.random() * 5 * s,
+        vx: (Math.random() - 0.35) * 260 * s,
+        vy: (-40 - Math.random() * 240) * s,
+        life: 0.75 + Math.random() * 0.5, max: 1.2,
+        size: (2.4 + Math.random() * 3.4) * s
+      });
+    }
+    shake = crit ? 16 : 9;
+    if (state.punches >= 10) {
+      if (state.punches === 29) {
+        plea.text = '我给你磕头认错！';
+        plea.t = 1.75; plea.max = 1.75;
+        playPleaVoice('geinitoutourencuo.wav');
+      } else {
+        const even = state.punches % 2 === 0;
+        plea.text = even ? '我错了！' : '大侠饶命！';
+        plea.t = 1.15; plea.max = 1.15;
+        playPleaVoice(even ? 'wocuole.wav' : 'daxiaoraoming.wav');
+      }
+    }
+    hitWord.text = crit ? '暴击!' : (state.combo >= 3 ? 'POW!' : '砰!');
+    hitWord.t = 0.55; hitWord.crit = crit;
+    hitWord.x = punch.to.x; hitWord.y = punch.to.y - 30 * s;
+
+    const n = crit ? 26 : 16;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = (120 + Math.random() * 360) * s;
+      particles.push({
+        x: punch.to.x, y: punch.to.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120 * s,
+        life: 0.35 + Math.random() * 0.35, max: 0.7,
+        size: (3 + Math.random() * 5) * s,
+        color: Math.random() < 0.5 ? '#ffd166' : (Math.random() < 0.5 ? '#ff5a5f' : '#fff'),
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 14
+      });
+    }
+    rings.push({ x: punch.to.x, y: punch.to.y, r: 12 * s, max: (crit ? 130 : 95) * s, life: 0.32, maxLife: 0.32, color: crit ? '#ffd166' : '#ffffff' });
+    floaters.push({ x: punch.to.x + (Math.random() - 0.5) * 30 * s, y: punch.to.y - 46 * s, text: (crit ? '暴击! ' : '') + '第 ' + state.punches + ' 拳', color: crit ? '#ffd166' : '#ffffff', life: 0.8, max: 0.8, big: crit });
+    sfxHit(crit);
+
+    if (state.hp <= 0) {
+      state.phase = 'ko';
+      state.koT = 0;
+      state.resultShown = false;
+      opp.bleed = Math.max(opp.bleed, 0.9);
+      spawnShards(layout.oppX + head.hit * 26 * s, layout.ground - 312 * s + kneel * 90 * s + kowtow * 150 * s);
+      spawnBodyShards(layout.oppX + opp.hitKick * 10 * s, layout.ground, kneel, kowtow);
+      for (let i = 0; i < 12; i++) {
+        bloodDrops.push({
+          x: noseX + (Math.random() - 0.5) * 18 * s,
+          y: noseY + Math.random() * 6 * s,
+          vx: (Math.random() - 0.5) * 340 * s,
+          vy: (-80 - Math.random() * 280) * s,
+          life: 0.9 + Math.random() * 0.5, max: 1.4,
+          size: (2.6 + Math.random() * 3.8) * s
+        });
+      }
+      sfxKO();
+      if (state.punches >= 10) { plea.t = 1.8; plea.max = 1.8; }
+    }
+    updateHUD();
+  }
+
+  // ---------- 输入 ----------
+  function setPointer(e){
+    const r = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+    pointer.inside = true;
+    pointer.moved = true;
+  }
+  canvas.addEventListener('pointermove', function(e){ setPointer(e); });
+  canvas.addEventListener('pointerleave', function(){ pointer.inside = false; });
+  canvas.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return; // 只响应鼠标左键
+    setPointer(e);
+    tryPunch();
+    e.preventDefault();
+  });
+  canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  window.addEventListener('keydown', function(e){
+    if (e.code === 'Space' || e.key === 'Enter') {
+      if (!pointer.moved) { const h = headCenter(); pointer.x = h.x; pointer.y = h.y; pointer.inside = true; pointer.moved = true; }
+      tryPunch(); e.preventDefault();
+    }
+    if ((e.key === 'r' || e.key === 'R') && state.phase === 'ko') resetGame();
+  });
+  muteBtn.addEventListener('click', function(){
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇 已静音' : '🔊 音效';
+  });
+  document.getElementById('againBtn').addEventListener('click', function(){ resetGame(); });
+
+  function resetGame(){
+    state.phase = 'play'; state.hp = MAX_HP; state.punches = 0; state.combo = 0; state.maxCombo = 0;
+    state.comboLeft = 0; state.totalDamage = 0; state.elapsed = 0; state.started = false; state.koT = 0; state.resultShown = false;
+    opp.hitKick = 0; opp.hitFlash = 0; opp.bleed = 0; head.hit = 0; shake = 0; kneel = 0; kowtow = 0; kowtowT = -1;
+    particles.length = 0; floaters.length = 0; rings.length = 0; bloodDrops.length = 0; shards.length = 0;
+    punch.active = false; punch.t = 0; punch.hitDone = false;
+    hitWord.t = 0;
+    plea.t = 0; plea.text = '';
+    resultEl.classList.add('hidden');
+    updateHUD();
+  }
+
+  function updateHUD(){
+    const pct = clamp(state.hp / MAX_HP * 100, 0, 100);
+    hpFill.style.width = pct + '%';
+    hpFill.style.background = pct > 55 ? 'linear-gradient(90deg,#22c55e,#a3e635)' : pct > 25 ? 'linear-gradient(90deg,#f59e0b,#fbbf24)' : 'linear-gradient(90deg,#ef4444,#fb7185)';
+    comboEl.textContent = state.combo;
+    punchEl.textContent = state.punches;
+    timeEl.textContent = state.elapsed.toFixed(1) + 's';
+    const b = bestTime();
+    bestEl.textContent = b === null ? '--' : b.toFixed(1) + 's';
+  }
+
+  function showResult(){
+    state.resultShown = true;
+    const t = state.elapsed;
+    const prev = bestTime();
+    if (prev === null || t < prev) { try { localStorage.setItem(BEST_KEY, String(t)); } catch (e) {} }
+    document.getElementById('rTime').textContent = t.toFixed(1) + 's';
+    document.getElementById('rCombo').textContent = state.maxCombo;
+    document.getElementById('rPunch').textContent = state.punches;
+    document.getElementById('rDmg').textContent = state.totalDamage;
+    const b = bestTime();
+    document.getElementById('resultSub').textContent = (prev === null || t <= prev) ? '花俊已被打死 · 新纪录！' : '花俊已被打死';
+    if (b !== null) bestEl.textContent = b.toFixed(1) + 's';
+    resultEl.classList.remove('hidden');
+  }
+
+  // ---------- 绘制：背景 ----------
+  function drawBackground(){
+    const s = layout.s, ground = layout.ground;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#070b18'); g.addColorStop(0.55, '#141c38'); g.addColorStop(0.84, '#2a1930'); g.addColorStop(1, '#120a10');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    const rg = ctx.createRadialGradient(W * 0.5, H * 0.08, 20, W * 0.5, H * 0.25, H * 0.72);
+    rg.addColorStop(0, 'rgba(255,236,190,.32)'); rg.addColorStop(0.45, 'rgba(255,200,130,.10)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, ground + 40);
+
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const side of [-1, 1]) {
+      const bx = W * (0.5 + side * 0.32);
+      const lg = ctx.createLinearGradient(bx, 0, bx - side * 120, ground);
+      lg.addColorStop(0, 'rgba(255,220,150,.16)'); lg.addColorStop(1, 'rgba(255,220,150,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(bx - 26 * s, -20); ctx.lineTo(bx + 26 * s, -20); ctx.lineTo(bx + side * 160 * s, ground + 20); ctx.lineTo(bx - side * 120 * s, ground + 20); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    const ropeYs = [ground - 235 * s, ground - 175 * s, ground - 115 * s];
+    ctx.lineWidth = 6 * s;
+    ropeYs.forEach(function(y, i){
+      ctx.strokeStyle = i === 0 ? 'rgba(239,68,68,.55)' : i === 1 ? 'rgba(255,255,255,.38)' : 'rgba(59,130,246,.55)';
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    });
+    ctx.fillStyle = '#1f2937';
+    rr(W - 18 * s, ground - 300 * s, 26 * s, 330 * s, 8 * s); ctx.fill();
+    ctx.fillStyle = '#ef4444'; rr(W - 22 * s, ground - 310 * s, 34 * s, 34 * s, 9 * s); ctx.fill();
+
+    const fg = ctx.createLinearGradient(0, ground, 0, H);
+    fg.addColorStop(0, '#7f1d1d'); fg.addColorStop(0.5, '#5b1414'); fg.addColorStop(1, '#220a0d');
+    ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.moveTo(W * 0.06, ground + 2); ctx.lineTo(W * 0.94, ground + 2); ctx.lineTo(W * 1.02, H); ctx.lineTo(-W * 0.02, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.moveTo(W * 0.06, ground + 2); ctx.lineTo(W * 0.94, ground + 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    for (let i = 1; i <= 3; i++) {
+      const y = ground + (H - ground) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(W * (0.5 - 0.5 * (1 - i * 0.04)), y); ctx.lineTo(W * (0.5 + 0.5 * (1 - i * 0.04)), y); ctx.stroke();
+    }
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.62, H * 0.2, W * 0.5, H * 0.7, H * 0.95);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
+  // ---------- 绘制：对手 ----------
+  function drawStar(x, y, r, color, rot){
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      const a2 = a + Math.PI / 5;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(Math.cos(a2) * r * 0.45, Math.sin(a2) * r * 0.45);
+    }
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+  }
+
+  // ---------- 裂纹与头部碎裂 ----------
+  const crackPaths = [];
+  (function(){
+    let seed = 20261223;
+    function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (let i = 0; i < 30; i++) {
+      const startX = (rnd() - 0.5) * 42, startY = -12 + (rnd() - 0.5) * 44;
+      let ang = rnd() * Math.PI * 2;
+      const pts = [[startX, startY]];
+      let r = 4 + rnd() * 8;
+      const segs = 3 + Math.floor(rnd() * 3);
+      for (let k = 1; k <= segs; k++) {
+        ang += (rnd() - 0.5) * 1.25;
+        r += 10 + rnd() * 15;
+        pts.push([startX + Math.cos(ang) * r + (rnd() - 0.5) * 7, startY + Math.sin(ang) * r * 1.05 + (rnd() - 0.5) * 7]);
+      }
+      crackPaths.push(pts);
+    }
+  })();
+  const SHARD_POLYS = [];
+  (function(){
+    let seed = 77123;
+    function rnd(){ seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; }
+    const N = 12, angles = [];
+    for (let i = 0; i < N; i++) angles.push(i * Math.PI * 2 / N + (rnd() - 0.5) * 0.32);
+    angles.sort(function(a,b){ return a - b; });
+    for (let i = 0; i < N; i++) {
+      const a0 = angles[i], a1 = (i === N - 1) ? angles[0] + Math.PI * 2 : angles[i + 1];
+      const mid = (a0 + a1) / 2;
+      const ix = (rnd() - 0.5) * 16, iy = (rnd() - 0.5) * 18;
+      SHARD_POLYS.push([
+        [ix, iy],
+        [Math.cos(a0) * 55, Math.sin(a0) * 62],
+        [Math.cos(mid) * 61, Math.sin(mid) * 69],
+        [Math.cos(a1) * 55, Math.sin(a1) * 62]
+      ]);
+    }
+  })();
+
+  function drawCracks(s, n){
+    if (n <= 0) return;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, 55 * s, 62 * s, 0, 0, 6.29); ctx.clip();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const count = Math.min(n, crackPaths.length);
+    for (let i = 0; i < count; i++) {
+      const path = crackPaths[i];
+      ctx.strokeStyle = 'rgba(18,8,8,.82)'; ctx.lineWidth = 3.0 * s;
+      ctx.beginPath();
+      for (let j = 0; j < path.length; j++) { const p = path[j]; if (j === 0) ctx.moveTo(p[0]*s, p[1]*s); else ctx.lineTo(p[0]*s, p[1]*s); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,246,232,.88)'; ctx.lineWidth = 1.15 * s;
+      ctx.beginPath();
+      for (let j = 0; j < path.length; j++) { const p = path[j]; if (j === 0) ctx.moveTo((p[0]-0.8)*s, (p[1]-0.8)*s); else ctx.lineTo((p[0]-0.8)*s, (p[1]-0.8)*s); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAvatarHead(s, flash, punchCount, kowtowPose){
+    const rx = 55 * s, ry = 62 * s;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.29); ctx.clip();
+    const crop = AVATAR_CROP;
+    const dw = rx * 2 * 1.06, dh = ry * 2 * 1.06;
+    if (avatarReady && avatarImg.width) {
+      ctx.drawImage(avatarImg, crop.sx, crop.sy, crop.sw, crop.sh, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      ctx.fillStyle = '#e8aa70'; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    }
+    if (flash > 0.1) {
+      ctx.fillStyle = 'rgba(255,80,80,' + (0.25 * flash) + ')';
+      ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    }
+    ctx.restore();
+
+    // 每一拳累积裂纹
+    drawCracks(s, punchCount);
+
+    // 鼻血（叠在头像鼻孔位置）
+    if (opp.bleed > 0.02) {
+      const bl = clamp(opp.bleed, 0, 1);
+      const len = (9 + bl * 36) * s;
+      ctx.save();
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = (3 + bl * 1.8) * s; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-5 * s, 8 * s); ctx.quadraticCurveTo(-9 * s, 8 * s + len * 0.55, -4 * s, 9 * s + len); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5 * s, 8 * s); ctx.quadraticCurveTo(9 * s, 8 * s + len * 0.45, 4 * s, 9 * s + len * 0.84); ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.ellipse(-4 * s, 11 * s + len, 3.2 * s, 4.4 * s, 0, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4 * s, 10 * s + len * 0.84, 2.6 * s, 3.4 * s, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.38)';
+      ctx.beginPath(); ctx.ellipse(-5 * s, 10 * s + len, 1.1 * s, 1.6 * s, 0, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+    if (flash > 0.1) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.29); ctx.clip();
+      ctx.fillStyle = 'rgba(239,68,68,' + (0.4 * flash) + ')';
+      ctx.beginPath(); ctx.ellipse(-18 * s, 12 * s, 17 * s, 13 * s, 0.2, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * flash) + ')';
+      ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+      ctx.restore();
+    }
+
+    // 磕头时只露出后脑勺的黑发
+    const kp = clamp(kowtowPose || 0, 0, 1);
+    if (kp > 0.02) {
+      const a = clamp((kp - 0.05) / 0.5, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.ellipse(0, 3 * s, 55 * s, 62 * s, 0, 0, 6.29); ctx.clip();
+      const hg = ctx.createRadialGradient(-14 * s, -20 * s, 4 * s, 0, 4 * s, 66 * s);
+      hg.addColorStop(0, '#3d3d3d'); hg.addColorStop(0.42, '#1d1d1d'); hg.addColorStop(1, '#070707');
+      ctx.fillStyle = hg; ctx.fillRect(-60 * s, -66 * s, 120 * s, 132 * s);
+      // 发丝高光
+      ctx.strokeStyle = 'rgba(105,105,105,.36)'; ctx.lineWidth = 1.6 * s; ctx.lineCap = 'round';
+      for (let i = -7; i <= 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 5.2 * s, -52 * s + Math.abs(i) * 1.2 * s);
+        ctx.quadraticCurveTo(i * 8.6 * s, -8 * s, i * 7.2 * s, 54 * s);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.4 * s;
+      for (let i = -5; i <= 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 6.4 * s + 3 * s, -54 * s);
+        ctx.quadraticCurveTo(i * 9.5 * s + 2 * s, -6 * s, i * 8.1 * s, 56 * s);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.10)';
+      ctx.beginPath(); ctx.ellipse(-16 * s, -24 * s, 22 * s, 12 * s, -0.5, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function spawnShards(wx, wy){
+    const s = layout.s;
+    shards.length = 0;
+    SHARD_POLYS.forEach(function(poly){
+      const pts = poly.map(function(p){ return [p[0] * s, p[1] * s]; });
+      let cx = 0, cy = 0;
+      pts.forEach(function(p){ cx += p[0]; cy += p[1]; });
+      cx /= pts.length; cy /= pts.length;
+      const dx = cx || 1, dy = cy - 5 * s;
+      const len = Math.hypot(dx, dy) || 1;
+      const speed = (170 + Math.random() * 330) * s;
+      shards.push({
+        kind: 'head', pts: pts, cx: cx, cy: cy,
+        x: wx + cx, y: wy + cy,
+        vx: dx / len * speed + (Math.random() - 0.5) * 140 * s,
+        vy: dy / len * speed - (150 + Math.random() * 210) * s,
+        rot: (Math.random() - 0.5) * 0.3, vr: (Math.random() - 0.5) * 10,
+        life: 2.4, max: 2.4
+      });
+    });
+  }
+
+  function drawShards(){
+    if (!shards.length) return;
+    const s = layout.s, rx = 55 * s, ry = 62 * s;
+    const crop = AVATAR_CROP;
+    const dw = rx * 2 * 1.06, dh = ry * 2 * 1.06;
+    ctx.save();
+    for (let i = 0; i < shards.length; i++) {
+      const sh = shards[i];
+      const alpha = clamp(sh.life / 0.5, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot);
+      ctx.beginPath();
+      for (let j = 0; j < sh.pts.length; j++) {
+        const p = sh.pts[j], px = p[0] - sh.cx, py = p[1] - sh.cy;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.save(); ctx.clip();
+      if (sh.kind === 'body') {
+        ctx.translate(-sh.cx, -sh.cy);
+        drawBodyShapes(s, 0, sh.kneel || 0, sh.kowtow || 0);
+      } else if (avatarReady && avatarImg.width) {
+        ctx.drawImage(avatarImg, crop.sx, crop.sy, crop.sw, crop.sh, -dw / 2 - sh.cx, -dh / 2 - sh.cy, dw, dh);
+      } else { ctx.fillStyle = '#e8aa70'; ctx.fillRect(-rx - sh.cx, -ry - sh.cy, rx * 2, ry * 2); }
+      ctx.restore();
+      ctx.strokeStyle = sh.kind === 'body' ? 'rgba(255,240,220,.35)' : 'rgba(255,240,225,.5)'; ctx.lineWidth = 1.4 * s;
+      ctx.beginPath();
+      for (let j = 0; j < sh.pts.length; j++) {
+        const p = sh.pts[j], px = p[0] - sh.cx, py = p[1] - sh.cy;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawBodyShapes(s, bob, kneelPose, kowtowPose){
+    const kp = clamp(kneelPose || 0, 0, 1);
+    const kw = clamp(kowtowPose || 0, 0, 1);
+    const drop = kp * 90 * s;
+
+    // 正常站姿的双腿
+    if (kp < 0.5) {
+      ctx.fillStyle = '#1e293b';
+      rr(-46 * s, -140 * s, 38 * s, 140 * s, 16 * s); ctx.fill();
+      rr(8 * s, -140 * s, 38 * s, 140 * s, 16 * s); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(-26 * s, 0, 30 * s, 13 * s, 0, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(28 * s, 0, 30 * s, 13 * s, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      rr(-48 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill(); rr(8 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill();
+    }
+
+    // 跪姿：双膝跪地，小腿/鞋收在身后
+    if (kp > 0.1) {
+      ctx.save();
+      ctx.globalAlpha = clamp((kp - 0.1) / 0.6, 0, 1);
+      ctx.fillStyle = '#1e293b';
+      rr(-66 * s, -64 * s, 50 * s, 54 * s, 18 * s); ctx.fill();
+      rr(16 * s, -64 * s, 50 * s, 54 * s, 18 * s); ctx.fill();
+      ctx.fillStyle = '#172033';
+      ctx.beginPath(); ctx.ellipse(-43 * s, -9 * s, 35 * s, 16 * s, 0, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(43 * s, -9 * s, 35 * s, 16 * s, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(-78 * s, -4 * s, 22 * s, 10 * s, -0.15, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(78 * s, -4 * s, 22 * s, 10 * s, 0.15, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      rr(-98 * s, -8 * s, 22 * s, 5 * s, 2 * s); ctx.fill();
+      rr(76 * s, -8 * s, 22 * s, 5 * s, 2 * s); ctx.fill();
+      ctx.restore();
+    }
+
+    // 上半身（下跪时整体下沉 90*s；磕头时向地面压低、略微压扁）
+    ctx.save();
+    ctx.translate(0, drop + kw * 20 * s);
+
+    const bodyG = ctx.createLinearGradient(0, -270 * s, 0, -110 * s);
+    bodyG.addColorStop(0, '#fbbf24'); bodyG.addColorStop(0.6, '#f59e0b'); bodyG.addColorStop(1, '#b45309');
+    ctx.fillStyle = bodyG;
+    rr(-62 * s, -268 * s + bob, 124 * s, 154 * s, 30 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    rr(-62 * s, -155 * s + bob, 124 * s, 22 * s, 10 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(60,20,0,.55)';
+    ctx.font = '900 ' + Math.round(20 * s) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('傻逼花俊', 0, -205 * s + bob, 104 * s);
+
+    const armDrop = kw * 90 * s, armSpread = kw * 18 * s;
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 24 * s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-50 * s, -240 * s + bob); ctx.lineTo(-68 * s - armSpread, -186 * s + bob + armDrop * 0.6); ctx.lineTo(-34 * s - armSpread, -248 * s + bob + armDrop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(50 * s, -240 * s + bob); ctx.lineTo(68 * s + armSpread, -186 * s + bob + armDrop * 0.6); ctx.lineTo(34 * s + armSpread, -248 * s + bob + armDrop); ctx.stroke();
+    function glove(gx, gy2, r2){
+      const gg = ctx.createRadialGradient(gx - r2 * .3, gy2 - r2 * .35, r2 * .1, gx, gy2, r2);
+      gg.addColorStop(0, '#ff7b7b'); gg.addColorStop(0.6, '#ef233c'); gg.addColorStop(1, '#9b0f2b');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(gx, gy2, r2, r2 * .88, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(gx - r2 * .3, gy2 - r2 * .35, r2 * .32, r2 * .16, -0.4, 0, 6.29); ctx.fill();
+    }
+    glove(-34 * s - armSpread, -258 * s + bob + armDrop, 25 * s);
+    glove(34 * s + armSpread, -258 * s + bob + armDrop, 25 * s);
+
+    ctx.fillStyle = '#e8aa70';
+    rr(-15 * s, -292 * s + bob, 30 * s, 34 * s, 10 * s); ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ---------- 身体裂纹与碎裂 ----------
+  const torsoCrackPaths = [], legCrackPaths = [], BODY_SHARD_POLYS = [];
+  (function(){
+    let seed = 991234;
+    function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (let i = 0; i < 18; i++) {
+      let x = (rnd() - 0.5) * 70, y = -244 + rnd() * 114;
+      let ang = rnd() * Math.PI * 2;
+      const pts = [[x, y]];
+      for (let k = 1; k <= 4; k++) {
+        ang += (rnd() - 0.5) * 1.3;
+        x += Math.cos(ang) * (6 + rnd() * 9); y += Math.sin(ang) * (6 + rnd() * 9);
+        x = clamp(x, -60, 60); y = clamp(y, -262, -118);
+        pts.push([x, y]);
+      }
+      torsoCrackPaths.push(pts);
+    }
+    for (let i = 0; i < 12; i++) {
+      let side = i % 2 === 0 ? 0 : 1;
+      let x = side === 0 ? -34 + rnd() * 20 : 16 + rnd() * 11;
+      let y = -132 + rnd() * 110;
+      let ang = Math.PI / 2 + (rnd() - 0.5) * 1.2;
+      const pts = [[x, y]];
+      for (let k = 1; k <= 3; k++) {
+        ang += (rnd() - 0.5) * 1.0;
+        x += Math.cos(ang) * (5 + rnd() * 7); y += Math.sin(ang) * (5 + rnd() * 8);
+        x = side === 0 ? clamp(x, -44, -10) : clamp(x, 10, 44);
+        y = clamp(y, -138, -3);
+        pts.push([x, y]);
+      }
+      legCrackPaths.push(pts);
+    }
+    const N = 16, angles = [];
+    for (let i = 0; i < N; i++) angles.push(i * Math.PI * 2 / N + (rnd() - 0.5) * 0.24);
+    angles.sort(function(a,b){ return a - b; });
+    const ccx = 0, ccy = -158, rx = 104, ry = 170;
+    for (let i = 0; i < N; i++) {
+      const a0 = angles[i], a1 = (i === N - 1) ? angles[0] + Math.PI * 2 : angles[i + 1];
+      const mid = (a0 + a1) / 2;
+      const jx = (rnd() - 0.5) * 22, jy = (rnd() - 0.5) * 26;
+      BODY_SHARD_POLYS.push([
+        [ccx + jx, ccy + jy],
+        [ccx + Math.cos(a0) * rx, ccy + Math.sin(a0) * ry],
+        [ccx + Math.cos(mid) * rx * 1.05, ccy + Math.sin(mid) * ry * 1.05],
+        [ccx + Math.cos(a1) * rx, ccy + Math.sin(a1) * ry]
+      ]);
+    }
+  })();
+
+  function drawPathSet(paths, count, s){
+    for (let i = 0; i < count; i++) {
+      const path = paths[i];
+      ctx.strokeStyle = 'rgba(30,10,0,.82)'; ctx.lineWidth = 3.2 * s;
+      ctx.beginPath();
+      for (let j = 0; j < path.length; j++) { const p = path[j]; if (j === 0) ctx.moveTo(p[0]*s, p[1]*s); else ctx.lineTo(p[0]*s, p[1]*s); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,246,220,.9)'; ctx.lineWidth = 1.15 * s;
+      ctx.beginPath();
+      for (let j = 0; j < path.length; j++) { const p = path[j]; if (j === 0) ctx.moveTo((p[0]-0.8)*s, (p[1]-0.8)*s); else ctx.lineTo((p[0]-0.8)*s, (p[1]-0.8)*s); }
+      ctx.stroke();
+    }
+  }
+
+  function drawBodyCracks(s, n, bob, kneelPose, kowtowPose){
+    if (n <= 0) return;
+    const kp = clamp(kneelPose || 0, 0, 1);
+    const kw = clamp(kowtowPose || 0, 0, 1);
+    const drop = kp * 90 * s;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    // 躯干/衣服裂纹（跟随上半身下沉/磕头变形）
+    ctx.save();
+    ctx.translate(0, bob + drop + kw * 20 * s);
+    ctx.beginPath(); rr(-62 * s, -268 * s, 124 * s, 154 * s, 30 * s); ctx.clip();
+    drawPathSet(torsoCrackPaths, Math.min(n, torsoCrackPaths.length), s);
+    ctx.restore();
+    // 腿部裂纹：站姿时显示，跪姿后折叠
+    const nl = clamp(n - 8, 0, legCrackPaths.length);
+    if (nl > 0 && kp < 0.5) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(-46 * s, -140 * s, 38 * s, 140 * s); ctx.rect(8 * s, -140 * s, 38 * s, 140 * s); ctx.clip();
+      drawPathSet(legCrackPaths, nl, s);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function spawnBodyShards(wx, wy, kneelPose, kowtowPose){
+    const s = layout.s;
+    BODY_SHARD_POLYS.forEach(function(poly){
+      const pts = poly.map(function(p){ return [p[0] * s, p[1] * s]; });
+      let cx = 0, cy = 0;
+      pts.forEach(function(p){ cx += p[0]; cy += p[1]; });
+      cx /= pts.length; cy /= pts.length;
+      const dx = cx, dy = cy + 158 * s;
+      const len = Math.hypot(dx, dy) || 1;
+      const speed = (150 + Math.random() * 300) * s;
+      shards.push({
+        kind: 'body', kneel: kneelPose || 0, kowtow: kowtowPose || 0, pts: pts, cx: cx, cy: cy,
+        x: wx + cx, y: wy + cy,
+        vx: dx / len * speed + (Math.random() - 0.5) * 140 * s,
+        vy: dy / len * speed - (140 + Math.random() * 220) * s,
+        rot: (Math.random() - 0.5) * 0.25, vr: (Math.random() - 0.5) * 8,
+        life: 2.6, max: 2.6
+      });
+    });
+  }
+
+  function drawOpponent(){
+    const s = layout.s, cx = layout.oppX, gy = layout.ground;
+    const bob = Math.sin(state.time * 2.1) * 3 * s;
+
+    const drop = kneel * 90 * s;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.ellipse(cx, gy + 8 * s, (88 + 18 * kneel) * s, 16 * s, 0, 0, 6.29); ctx.fill();
+    ctx.restore();
+
+    if (state.phase === 'ko') return; // 最后一击后身体已碎成碎片，由 drawShards 绘制
+
+    ctx.save();
+    const push = opp.hitKick * 10 * s;
+    ctx.translate(cx + push, gy);
+    drawBodyShapes(s, bob, kneel, kowtow);
+    drawBodyCracks(s, state.punches, bob, kneel, kowtow);
+
+    const hx = head.hit * 28 * s, hy = -312 * s + bob + drop + kowtow * 150 * s - head.hit * 6 * s;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(head.hit * 0.32 + kneel * 0.06 + kowtow * 0.10);
+    drawAvatarHead(s, opp.hitFlash, state.punches, kowtow);
+    ctx.restore();
+
+    if (state.hp > 0 && state.hp <= MAX_HP * 0.35) {
+      for (let i = 0; i < 3; i++) {
+        const a = state.time * 3 + i * 2.094;
+        drawStar(hx + Math.cos(a) * 62 * s, hy - 58 * s + Math.sin(a) * 13 * s, (7 + Math.sin(state.time * 6 + i) * 2) * s, '#ffd166', state.time * 2 + i);
+      }
+    }
+    ctx.restore();
+  }
+
+  // ---------- 绘制：拳头 ----------
+  function fistState(){
+    const rest = fistRest();
+    if (!punch.active || state.phase !== 'play') {
+      return { x: rest.x, y: H * 0.72 + Math.sin(state.time * 2.2) * 5 * layout.s, ang: -0.12, scale: 1 };
+    }
+    const t = punch.t;
+    if (t < punch.hitAt) {
+      const p = easeInQuad(clamp(t / punch.hitAt, 0, 1));
+      return { x: lerp(punch.from.x, punch.to.x, p), y: lerp(punch.from.y, punch.to.y, p), ang: punch.ang, scale: lerp(1, 1.5, p) };
+    }
+    const p = easeOutQuad(clamp((t - punch.hitAt) / (punch.dur - punch.hitAt), 0, 1));
+    const back = { x: rest.x, y: H * 0.72 };
+    return {
+      x: lerp(punch.to.x, back.x, p),
+      y: lerp(punch.to.y, back.y, p) - Math.sin(p * Math.PI) * 26 * layout.s,
+      ang: lerp(punch.ang, -0.12, p),
+      scale: lerp(1.5, 1, p)
+    };
+  }
+
+  function drawFist(){
+    const s = layout.s;
+    const st = fistState();
+    const r = 66 * s;
+    ctx.save();
+    ctx.translate(st.x, st.y);
+    ctx.rotate(st.ang);
+    ctx.scale(st.scale, st.scale);
+
+    ctx.fillStyle = '#1d4ed8';
+    rr(-r * 1.72, -r * 0.62, r * 0.76, r * 1.24, r * 0.18); ctx.fill();
+    ctx.fillStyle = '#60a5fa';
+    rr(-r * 1.46, -r * 0.62, r * 0.16, r * 1.24, r * 0.05); ctx.fill();
+    ctx.fillStyle = '#1e3a8a';
+    rr(-r * 1.12, -r * 0.56, r * 0.30, r * 1.12, r * 0.1); ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 22 * s; ctx.shadowOffsetY = 12 * s;
+    const g = ctx.createRadialGradient(-r * .28, -r * .32, r * .12, 0, 0, r * 1.05);
+    g.addColorStop(0, '#ff8a8a'); g.addColorStop(0.45, '#f43f5e'); g.addColorStop(1, '#9f1239');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.0, r * 0.84, 0, 0, 6.29); ctx.fill();
+    ctx.restore();
+
+    const tg = ctx.createLinearGradient(-r * .4, r * .4, r * .2, r * .95);
+    tg.addColorStop(0, '#fb7185'); tg.addColorStop(1, '#be123c');
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.ellipse(-r * 0.12, r * 0.66, r * 0.5, r * 0.30, 0.35, 0, 6.29); ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.22, -r * 0.34, r * 0.52, r * 0.2, -0.25, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,0,20,.5)'; ctx.lineWidth = 3.5 * s; ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(i * r * 0.34, r * 0.12, r * 0.42, -2.2, -1.15);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2.4 * s;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.78, r * 0.63, 0, Math.PI * 0.72, Math.PI * 1.25); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPleaBubble(){
+    if (plea.t <= 0) return;
+    const s = layout.s;
+    const elapsed = 1 - plea.t / plea.max;
+    const pop = easeOutCubic(clamp(elapsed * 6, 0, 1));
+    const sc = 0.65 + 0.35 * pop;
+    const bx = Math.min(W - 110 * s, layout.oppX + 74 * s);
+    const by = layout.ground - 345 * s + kneel * 90 * s + kowtow * 115 * s - elapsed * 14 * s;
+    ctx.save();
+    ctx.globalAlpha = clamp(plea.t / 0.2, 0, 1);
+    ctx.translate(bx, by);
+    ctx.scale(sc, sc);
+    ctx.font = '900 ' + Math.round(21 * Math.max(0.8, s)) + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const text = plea.text || '大侠饶命！';
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 28 * s, bh = 40 * s;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3 * s;
+    rr(-bw / 2, -bh, bw, bh, 12 * s); ctx.fill(); ctx.stroke();
+    // 对话气泡小尾巴
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.26, -1); ctx.lineTo(-bw * 0.26 - 10 * s, 13 * s); ctx.lineTo(-bw * 0.04, -1); ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-bw * 0.24, -4 * s, bw * 0.16, 4 * s);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillText(text, 0, -bh / 2 + 1);
+    ctx.restore();
+  }
+
+  // ---------- 绘制：粒子/文字/准星 ----------
+  function drawEffects(){
+    for (const b of bloodDrops) {
+      const a = clamp(b.life / 0.35, 0, 1);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, b.size * 0.72, b.size, 0.2, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.beginPath(); ctx.ellipse(b.x - b.size * 0.2, b.y - b.size * 0.35, b.size * 0.2, b.size * 0.3, 0, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+    for (const r of rings) {
+      const p = 1 - r.life / r.maxLife;
+      ctx.save(); ctx.globalAlpha = r.life / r.maxLife; ctx.strokeStyle = r.color; ctx.lineWidth = 5 * layout.s * (1 - p * 0.5);
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.max - r.r) * easeOutCubic(p), 0, 6.29); ctx.stroke(); ctx.restore();
+    }
+    for (const p of particles) {
+      const a = clamp(p.life / p.max, 0, 1);
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.55); ctx.restore();
+    }
+    for (const f of floaters) {
+      const a = clamp(f.life / f.max, 0, 1);
+      ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + Math.round((f.big ? 30 : 22) * layout.s) + 'px sans-serif';
+      ctx.lineWidth = 6 * layout.s; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+    }
+    if (hitWord.t > 0) {
+      const p = 1 - hitWord.t / 0.55;
+      const sc = 1 + Math.sin(Math.min(1, p * 3) * Math.PI / 2) * 0.55;
+      ctx.save(); ctx.globalAlpha = clamp(hitWord.t / 0.2, 0, 1);
+      ctx.translate(hitWord.x, hitWord.y - 40 * layout.s * easeOutCubic(p)); ctx.rotate(-0.1); ctx.scale(sc, sc);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + Math.round((hitWord.crit ? 62 : 48) * layout.s) + 'px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 10 * layout.s; ctx.strokeStyle = '#3b0713'; ctx.strokeText(hitWord.text, 0, 0);
+      const wg = ctx.createLinearGradient(0, -30 * layout.s, 0, 30 * layout.s);
+      if (hitWord.crit) { wg.addColorStop(0, '#fff7cc'); wg.addColorStop(0.5, '#ffd166'); wg.addColorStop(1, '#ff7a00'); }
+      else { wg.addColorStop(0, '#ffffff'); wg.addColorStop(1, '#ffd166'); }
+      ctx.fillStyle = wg; ctx.fillText(hitWord.text, 0, 0); ctx.restore();
+    }
+  }
+
+  function drawReticle(){
+    if (state.phase !== 'play' || !pointer.inside || !pointer.moved) return;
+    const over = pointerOverHead();
+    const s = layout.s;
+    const r = (over ? 20 : 15) * Math.max(0.8, s);
+    ctx.save(); ctx.translate(pointer.x, pointer.y);
+    ctx.strokeStyle = over ? '#ffd166' : 'rgba(255,255,255,.85)'; ctx.lineWidth = over ? 3 : 2;
+    ctx.shadowColor = over ? 'rgba(255,209,102,.9)' : 'rgba(0,0,0,.5)'; ctx.shadowBlur = over ? 12 : 3;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r - 8, 0); ctx.lineTo(-r + 4, 0); ctx.moveTo(r + 8, 0); ctx.lineTo(r - 4, 0); ctx.moveTo(0, -r - 8); ctx.lineTo(0, -r + 4); ctx.moveTo(0, r + 8); ctx.lineTo(0, r - 4); ctx.stroke();
+    ctx.shadowBlur = 0;
+    if (over) {
+      ctx.fillStyle = '#ffd166'; ctx.font = '900 ' + Math.round(14 * Math.max(0.85, s)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText('暴击!', 0, -r - 10); ctx.fillText('暴击!', 0, -r - 10);
+    }
+    ctx.restore();
+  }
+
+  function drawKO(){
+    if (state.phase !== 'ko') return;
+    const p = clamp(state.koT / 0.45, 0, 1);
+    const sc = 0.5 + easeOutCubic(p) * 1.2 + Math.sin(clamp(state.koT / 1.2, 0, 1) * Math.PI) * 0.05;
+    ctx.save();
+    ctx.translate(W * 0.5, H * 0.36); ctx.rotate(-0.06); ctx.scale(sc, sc);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + Math.round(118 * Math.max(0.62, layout.s)) + 'px Impact, "Arial Black", sans-serif';
+    ctx.lineWidth = 16; ctx.strokeStyle = '#3b0713'; ctx.strokeText('K.O.', 0, 0);
+    const g = ctx.createLinearGradient(0, -60, 0, 60);
+    g.addColorStop(0, '#fff7cc'); g.addColorStop(0.45, '#ffd166'); g.addColorStop(1, '#ff7a00');
+    ctx.fillStyle = g; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    ctx.fillText('K.O.', 0, 0);
+    ctx.restore();
+  }
+
+  // ---------- 主循环 ----------
+  let last = performance.now();
+  function loop(now){
+    let dt = (now - last) / 1000; last = now;
+    if (dt > 0.05) dt = 0.05;
+    state.time += dt;
+
+    if (state.phase === 'play') {
+      if (state.started && !state.resultShown) {
+        state.elapsed += dt;
+        if (Math.floor(state.elapsed * 10) !== Math.floor((state.elapsed - dt) * 10)) { timeEl.textContent = state.elapsed.toFixed(1) + 's'; }
+      }
+      if (state.comboLeft > 0) { state.comboLeft -= dt; if (state.comboLeft <= 0 && state.combo !== 0) { state.combo = 0; comboEl.textContent = '0'; } }
+    } else if (state.phase === 'ko') {
+      state.koT += dt;
+      if (!state.resultShown && state.koT >= 0.85) showResult();
+    }
+
+    if (punch.active) {
+      punch.t += dt;
+      if (!punch.hitDone && punch.t >= punch.hitAt) {
+        punch.hitDone = true;
+        applyHit();
+      }
+      if (punch.t >= punch.dur) { punch.active = false; }
+    }
+
+    const targetKneel = (state.phase === 'play' && state.punches >= 25) ? 1 : 0;
+    kneel += (targetKneel - kneel) * Math.min(1, dt * 12);
+    if (kneel < 0.001) kneel = 0;
+    const targetKowtow = (state.phase === 'play' && state.punches >= 29) ? 1 : 0;
+    kowtow += (targetKowtow - kowtow) * Math.min(1, dt * 10);
+    if (kowtow < 0.001) kowtow = 0;
+    if (kowtow > 0.999) kowtow = 1;
+    opp.hitKick = Math.max(0, opp.hitKick - dt * 5.5);
+    opp.hitFlash = Math.max(0, opp.hitFlash - dt * 4);
+    head.hit = Math.max(0, head.hit - dt * 5.5);
+    shake = Math.max(0, shake - dt * 34);
+    if (hitWord.t > 0) hitWord.t -= dt;
+    if (plea.t > 0) plea.t -= dt;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt; if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.vy += 900 * layout.s * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    }
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i]; f.life -= dt; if (f.life <= 0) { floaters.splice(i, 1); continue; }
+      f.y -= 55 * dt;
+    }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].life -= dt; if (rings[i].life <= 0) rings.splice(i, 1); }
+    for (let i = bloodDrops.length - 1; i >= 0; i--) {
+      const b = bloodDrops[i]; b.life -= dt;
+      if (b.life <= 0 || b.y > H + 40) { bloodDrops.splice(i, 1); continue; }
+      b.vy += 760 * layout.s * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+    }
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const sh = shards[i]; sh.life -= dt;
+      if (sh.life <= 0 || sh.y > H + 160) { shards.splice(i, 1); continue; }
+      sh.vy += 820 * layout.s * dt;
+      sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += sh.vr * dt;
+    }
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    drawBackground();
+    drawOpponent();
+    drawShards();
+    drawEffects();
+    drawPleaBubble();
+    drawFist();
+    drawReticle();
+    drawKO();
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- 启动 ----------
+  resize();
+  updateHUD();
+  requestAnimationFrame(function(t){ last = t; loop(t); });
+})();
+</script>
+</body>
+</html>

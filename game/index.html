@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打猎 · 绿草原猎手</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; background:#7ec850; font-family:"Microsoft YaHei", "PingFang SC", sans-serif; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(#87ceeb 0%, #bfe8ff 30%, #8ed081 31%); }
+  canvas { display:block; box-shadow:0 10px 40px rgba(0,0,0,.35); border-radius:6px; cursor:none; }
+
+  /* ---------- HUD ---------- */
+  .hud { position:absolute; top:14px; left:14px; display:flex; gap:10px; z-index:5; pointer-events:none; }
+  .chip { background:rgba(20,40,10,.62); color:#fff; padding:8px 14px; border-radius:20px; font-size:17px; font-weight:700; letter-spacing:1px; backdrop-filter:blur(3px); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; gap:7px; }
+  .chip .num { color:#ffd93b; font-size:20px; min-width:28px; text-align:right; }
+  .chip.combo { color:#ffe9a8; }
+  #comboNum { color:#ff9f43; }
+  #ammo { letter-spacing:3px; font-size:19px; }
+  .ammo-dot { display:inline-block; width:12px; height:12px; border-radius:50%; background:#ffd93b; box-shadow:0 0 6px #ffd93b; }
+  .ammo-dot.empty { background:rgba(255,255,255,.28); box-shadow:none; }
+  #reloadTip { position:absolute; top:64px; left:14px; color:#fff; background:rgba(180,40,20,.85); padding:6px 14px; border-radius:14px; font-weight:700; font-size:15px; z-index:5; opacity:0; transition:opacity .15s; pointer-events:none; }
+  #reloadTip.show { opacity:1; }
+
+  /* ---------- 提示 & 结算 ---------- */
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:10; background:rgba(10,30,5,.45); backdrop-filter:blur(2px); text-align:center; color:#fff; }
+  .overlay.hidden { display:none; }
+  .title { font-size:64px; font-weight:900; letter-spacing:6px; text-shadow:0 4px 0 #2e6b1e, 0 8px 22px rgba(0,0,0,.45); }
+  .sub { margin-top:10px; font-size:19px; opacity:.95; line-height:1.7; }
+  .btn { margin-top:28px; background:linear-gradient(#ffb347,#ff7b2f); border:none; color:#fff; font-size:22px; font-weight:900; letter-spacing:4px; padding:15px 52px; border-radius:40px; cursor:pointer; box-shadow:0 6px 0 #c85a10, 0 10px 20px rgba(0,0,0,.35); transition:transform .1s, box-shadow .1s; }
+  .btn:hover { transform:translateY(-2px); }
+  .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #c85a10; }
+  .legend { margin-top:22px; display:flex; gap:18px; flex-wrap:wrap; justify-content:center; font-size:16px; }
+  .legend span { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); padding:6px 13px; border-radius:16px; }
+  #endScore { font-size:72px; font-weight:900; color:#ffd93b; text-shadow:0 4px 0 #8a5a00, 0 8px 24px rgba(0,0,0,.4); margin-top:8px; }
+  #endStats { margin-top:12px; font-size:19px; line-height:1.9; }
+  .rank { margin-top:10px; font-size:24px; font-weight:900; color:#ffe9a8; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="chip">⏱ <span class="num" id="timeNum">60</span> 秒</div>
+    <div class="chip">🏆 分数 <span class="num" id="scoreNum">0</span></div>
+    <div class="chip">🎯 命中 <span class="num" id="hitNum">0</span></div>
+    <div class="chip combo" id="comboChip">🔥 连击 <span class="num" id="comboNum">×1</span></div>
+    <div class="chip">💣 <span id="ammo"></span></div>
+  </div>
+  <div id="reloadTip">🔄 按 R 重新装弹！</div>
+
+  <!-- 开始界面 -->
+  <div class="overlay" id="startOverlay">
+    <div class="title">🏹 打 猎</div>
+    <div class="sub">绿草原猎手 · 60 秒限时挑战<br>移动鼠标瞄准 · 点击射击 · 连续命中获得连击加倍<br>兔子快 · 鸭子飞 · 鹿值高 · 野猪最值钱！</div>
+    <div class="legend">
+      <span>🐇 兔子 10 分</span><span>🦆 鸭子 20 分</span><span>🦌 鹿 30 分</span><span>🦊 狐狸 40 分</span><span>🐗 野猪 60 分</span>
+    </div>
+    <button class="btn" id="startBtn">开 始 打 猎</button>
+  </div>
+
+  <!-- 结算界面 -->
+  <div class="overlay hidden" id="endOverlay">
+    <div style="font-size:30px;font-weight:900;letter-spacing:4px;">🎉 打猎结束！</div>
+    <div id="endScore">0</div>
+    <div id="endStats"></div>
+    <div class="rank" id="rankText"></div>
+    <button class="btn" id="againBtn">再 打 一 局</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const timeNum = document.getElementById('timeNum');
+  const scoreNum = document.getElementById('scoreNum');
+  const hitNum = document.getElementById('hitNum');
+  const comboNum = document.getElementById('comboNum');
+  const comboChip = document.getElementById('comboChip');
+  const ammoEl = document.getElementById('ammo');
+  const reloadTip = document.getElementById('reloadTip');
+
+  const W = 1100, H = 640;
+  canvas.width = W; canvas.height = H;
+  const horizon = 210; // 天空 / 草原分界
+
+  // ---------- 音效（Web Audio 合成，无需音频文件） ----------
+  let AC = null;
+  function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+  function beep(freq, dur, type = 'sine', vol = .18, slide = 0) {
+    try {
+      const ac = audio(), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), ac.currentTime + dur);
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + dur);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+    } catch(e) {}
+  }
+  const sfx = {
+    shoot() { beep(140, .12, 'square', .25, -110); beep(900, .06, 'sawtooth', .12, -700); },
+    hit()   { beep(660, .12, 'sine', .22, 300); },
+    miss()  { beep(220, .15, 'sine', .1, -80); },
+    reload(){ beep(300, .08, 'square', .15); setTimeout(() => beep(520, .08, 'square', .15), 90); },
+    empty() { beep(180, .08, 'square', .2); },
+    over()  { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .25, 'sine', .2), i * 140)); }
+  };
+
+  // ---------- 动物配置 ----------
+  const SPECIES = {
+    rabbit: { name:'兔子', score:10, speed:[130, 210],  r:17, h:26, color:'#f4f0e6', ear:'#e8dcc8', hop:true,  weight:34, fly:false },
+    duck:   { name:'鸭子', score:20, speed:[150, 230],  r:20, h:30, color:'#ffd23f', beak:'#ff7b2f', fly:true,  weight:26 },
+    deer:   { name:'鹿',   score:30, speed:[90, 150],   r:26, h:52, color:'#b07a45', antler:'#7a4a22', fly:false, weight:20 },
+    fox:    { name:'狐狸', score:40, speed:[170, 260],  r:22, h:36, color:'#e8763a', tail:'#f4f0e6', fly:false, weight:12 },
+    boar:   { name:'野猪', score:60, speed:[70, 120],   r:34, h:48, color:'#6b4a34', tusk:'#fff', fly:false, weight:8  }
+  };
+  const bag = Object.entries(SPECIES).flatMap(([k, v]) => Array(Math.round(v.weight)).fill(k));
+
+  // ---------- 状态 ----------
+  let state = 'menu'; // menu | playing | over
+  let animals = [], bullets = [], particles = [], floaters = [], grassTufts = [], trees = [], clouds = [];
+  let hunter = { x: W / 2, y: H - 70, aimX: W / 2, aimY: 300, recoil: 0, muzzle: 0 };
+  let mouse = { x: W / 2, y: 300 };
+  let score = 0, hits = 0, shots = 0, combo = 0, bestCombo = 0, ammo = 6, timeLeft = 60;
+  let spawnTimer = 0, lastTs = 0, shake = 0;
+
+  // ---------- 场景生成 ----------
+  function makeScenery() {
+    grassTufts = [];
+    for (let i = 0; i < 130; i++) grassTufts.push({ x: Math.random() * W, y: horizon + 12 + Math.random() * (H - horizon - 20), s: .6 + Math.random() * .9, sway: Math.random() * 6.28 });
+    trees = [];
+    for (let i = 0; i < 7; i++) trees.push({ x: 40 + i * (W - 80) / 6 + (Math.random() * 40 - 20), s: .8 + Math.random() * .5 });
+    clouds = [];
+    for (let i = 0; i < 5; i++) clouds.push({ x: Math.random() * W, y: 25 + Math.random() * 90, s: .7 + Math.random() * .8, v: 4 + Math.random() * 7 });
+  }
+
+  // ---------- 动物 ----------
+  function spawnAnimal() {
+    const key = bag[Math.floor(Math.random() * bag.length)];
+    const sp = SPECIES[key];
+    const fromLeft = Math.random() < .5;
+    const speed = sp.speed[0] + Math.random() * (sp.speed[1] - sp.speed[0]);
+    const a = {
+      key, sp, r: sp.r,
+      dir: fromLeft ? 1 : -1,
+      x: fromLeft ? -60 : W + 60,
+      y: sp.fly ? 55 + Math.random() * 110 : horizon + 30 + Math.random() * (H - horizon - 120),
+      vx: speed * (fromLeft ? 1 : -1),
+      phase: Math.random() * 6.28, legPhase: 0, dead: false, deadT: 0,
+      scale: sp.fly ? .9 + Math.random() * .25 : .85 + Math.random() * .35
+    };
+    a.y += (1 - a.scale) * 30; // 远处更小
+    animals.push(a);
+  }
+
+  // ---------- 射击 ----------
+  function shoot() {
+    if (state !== 'playing') return;
+    shots++;
+    const dx = mouse.x - hunter.x, dy = mouse.y - (hunter.y - 18);
+    const len = Math.hypot(dx, dy) || 1;
+    bullets.push({ x: hunter.x + dx / len * 30, y: hunter.y - 18 + dy / len * 30, vx: dx / len * 1400, vy: dy / len * 1400, life: .6 });
+    hunter.recoil = 1; hunter.muzzle = .08; shake = 5; sfx.shoot();
+    updateHUD();
+  }
+  function reload() {
+    if (state !== 'playing' || ammo === 6) return;
+    ammo = 6; reloadTip.classList.remove('show'); sfx.reload(); updateHUD();
+  }
+  function hitAnimal(a, bullet) {
+    a.dead = true; a.deadT = 0;
+    combo++; bestCombo = Math.max(bestCombo, combo);
+    const mult = Math.min(combo, 5);
+    const pts = a.sp.score * mult;
+    score += pts; hits++;
+    floaters.push({ x: a.x, y: a.y - 26, text: `+${pts}`, t: 0 });
+    burst(a.x, a.y, a.sp.color);
+    sfx.hit();
+    if (combo >= 2) setTimeout(() => beep(880 + combo * 60, .1, 'sine', .15), 60);
+  }
+  function burst(x, y, color) {
+    for (let i = 0; i < 16; i++) {
+      const ang = Math.random() * 6.28, sp = 60 + Math.random() * 180;
+      particles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 60, life: .6 + Math.random() * .3, color, r: 2 + Math.random() * 3 });
+    }
+  }
+
+  // ---------- 绘制 ----------
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, horizon);
+    g.addColorStop(0, '#6ec3f5'); g.addColorStop(1, '#c9ecff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
+    ctx.fillStyle = 'rgba(255,240,150,.9)';
+    ctx.beginPath(); ctx.arc(W - 120, 62, 34, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,150,.25)';
+    ctx.beginPath(); ctx.arc(W - 120, 62, 52, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for (const c of clouds) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, 6.29); ctx.arc(26, 2, 19, 0, 6.29); ctx.arc(-26, 3, 17, 0, 6.29); ctx.arc(8, -12, 18, 0, 6.29);
+      ctx.fill(); ctx.restore();
+    }
+    // 远山
+    ctx.fillStyle = '#7fbf6a';
+    ctx.beginPath(); ctx.moveTo(0, horizon);
+    for (let x = 0; x <= W; x += 55) ctx.lineTo(x, horizon - 34 - Math.sin(x * .012 + 2) * 26);
+    ctx.lineTo(W, horizon); ctx.closePath(); ctx.fill();
+  }
+  function drawGround() {
+    const g = ctx.createLinearGradient(0, horizon, 0, H);
+    g.addColorStop(0, '#7cc957'); g.addColorStop(1, '#4d9e33');
+    ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
+    // 草地纹理：横向浅色带
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    for (let y = horizon + 22; y < H; y += 46) ctx.fillRect(0, y, W, 12);
+    // 花
+    for (let i = 0; i < 26; i++) {
+      const fx = (i * 173 + 37) % W, fy = horizon + 24 + ((i * 89) % (H - horizon - 40));
+      ctx.fillStyle = ['#ff8fb2', '#ffd93b', '#ffffff', '#c792ff'][i % 4];
+      ctx.beginPath(); ctx.arc(fx, fy, 3.4, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ffdf5e'; ctx.beginPath(); ctx.arc(fx, fy, 1.4, 0, 6.29); ctx.fill();
+    }
+    // 草丛
+    ctx.strokeStyle = '#3f8f2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const t of grassTufts) {
+      const sw = Math.sin(performance.now() / 900 + t.sway) * 3 * t.s;
+      ctx.beginPath();
+      ctx.moveTo(t.x - 5 * t.s, t.y); ctx.quadraticCurveTo(t.x - 4 * t.s + sw, t.y - 11 * t.s, t.x - 6 * t.s + sw, t.y - 14 * t.s);
+      ctx.moveTo(t.x, t.y); ctx.quadraticCurveTo(t.x + sw, t.y - 12 * t.s, t.x + 2 * t.s + sw, t.y - 16 * t.s);
+      ctx.moveTo(t.x + 5 * t.s, t.y); ctx.quadraticCurveTo(t.x + 4 * t.s + sw, t.y - 10 * t.s, t.x + 7 * t.s + sw, t.y - 13 * t.s);
+      ctx.stroke();
+    }
+  }
+  function drawTree(t) {
+    ctx.save(); ctx.translate(t.x, horizon + 6); ctx.scale(t.s, t.s);
+    ctx.fillStyle = '#7a4a22'; ctx.fillRect(-5, -46, 10, 46);
+    ctx.fillStyle = '#3e8f2a';
+    ctx.beginPath(); ctx.arc(0, -66, 30, 0, 6.29); ctx.arc(-22, -48, 21, 0, 6.29); ctx.arc(22, -48, 21, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#54b23d';
+    ctx.beginPath(); ctx.arc(-9, -74, 16, 0, 6.29); ctx.arc(10, -66, 13, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRabbit(a) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.dir * a.scale, a.scale);
+    const hop = a.sp.hop ? Math.abs(Math.sin(a.phase)) * 7 : 0;
+    ctx.translate(0, -hop);
+    // 耳朵
+    ctx.fillStyle = a.sp.ear;
+    ctx.save(); ctx.rotate(-.18); ctx.beginPath(); ctx.ellipse(-3, -24, 4.5, 12, 0, 0, 6.29); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.rotate(.14); ctx.beginPath(); ctx.ellipse(4, -25, 4.5, 12, 0, 0, 6.29); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#e8a7b0';
+    ctx.beginPath(); ctx.ellipse(-3, -24, 2, 7, -.18, 0, 6.29); ctx.fill();
+    // 身体
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -7, 8, 0, 6.29); ctx.fill();
+    // 眼睛 / 鼻子
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(12, -9, 1.8, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#e87a9a'; ctx.beginPath(); ctx.arc(17.5, -5, 1.6, 0, 6.29); ctx.fill();
+    // 腿
+    const lp = Math.sin(a.legPhase) * 4;
+    ctx.strokeStyle = a.sp.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, 8); ctx.lineTo(-8 + lp, 13); ctx.moveTo(7, 8); ctx.lineTo(9 - lp, 13); ctx.stroke();
+    // 尾巴
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-14, -3, 4, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+  function drawDuck(a) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.dir * a.scale, a.scale);
+    const flap = Math.sin(a.phase * 2.2) * .6;
+    // 翅膀
+    ctx.fillStyle = '#f0b429';
+    ctx.save(); ctx.rotate(-flap); ctx.beginPath(); ctx.ellipse(-8, -4, 13, 5, -.5, 0, 6.29); ctx.fill(); ctx.restore();
+    // 身体
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 16, 10, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, -8, 7.5, 0, 6.29); ctx.fill();
+    // 眼睛 / 喙
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(14, -10, 1.8, 0, 6.29); ctx.fill();
+    ctx.fillStyle = a.sp.beak; ctx.beginPath(); ctx.ellipse(19, -7, 4.5, 2.6, 0, 0, 6.29); ctx.fill();
+    // 尾巴
+    ctx.fillStyle = a.sp.color; ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-21, -7); ctx.lineTo(-13, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawDeer(a) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.dir * a.scale, a.scale);
+    const bob = Math.sin(a.phase * 2) * 1.5;
+    ctx.translate(0, bob);
+    // 腿
+    const lp = Math.sin(a.legPhase) * 6;
+    ctx.strokeStyle = '#9c6535'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-12, 14); ctx.lineTo(-14 + lp, 30); ctx.moveTo(-4, 15); ctx.lineTo(-5 - lp, 30);
+    ctx.moveTo(6, 15); ctx.lineTo(7 - lp, 30); ctx.moveTo(14, 14); ctx.lineTo(15 + lp, 30);
+    ctx.stroke();
+    // 身体
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 14, 0, 0, 6.29); ctx.fill();
+    // 脖子 + 头
+    ctx.beginPath(); ctx.ellipse(18, -14, 7, 12, .5, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(25, -24, 8, 6.5, -.25, 0, 6.29); ctx.fill();
+    // 鹿角
+    ctx.strokeStyle = a.sp.antler; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(21, -29); ctx.quadraticCurveTo(18, -40, 12, -42); ctx.moveTo(17, -36); ctx.lineTo(11, -40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(28, -29); ctx.quadraticCurveTo(30, -40, 36, -42); ctx.moveTo(31, -36); ctx.lineTo(37, -40); ctx.stroke();
+    // 眼睛 / 鼻子
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(27, -25, 1.9, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(32.5, -22, 1.8, 0, 6.29); ctx.fill();
+    // 尾巴
+    ctx.fillStyle = '#e8dcc8'; ctx.beginPath(); ctx.ellipse(-22, -4, 5, 7, .4, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+  function drawFox(a) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.dir * a.scale, a.scale);
+    const bob = Math.sin(a.phase * 3) * 1.2;
+    ctx.translate(0, bob);
+    // 腿
+    const lp = Math.sin(a.legPhase) * 5;
+    ctx.strokeStyle = '#c85f28'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, 8); ctx.lineTo(-11 + lp, 18); ctx.moveTo(-3, 9); ctx.lineTo(-4 - lp, 18);
+    ctx.moveTo(5, 9); ctx.lineTo(6 - lp, 18); ctx.moveTo(12, 8); ctx.lineTo(13 + lp, 18);
+    ctx.stroke();
+    // 身体
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 19, 11, 0, 0, 6.29); ctx.fill();
+    // 大尾巴
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(-19, -4, 11, 6, -.5, 0, 6.29); ctx.fill();
+    ctx.fillStyle = a.sp.tail; ctx.beginPath(); ctx.ellipse(-27, -7, 5, 4, -.5, 0, 6.29); ctx.fill();
+    // 头 + 耳朵
+    ctx.fillStyle = a.sp.color; ctx.beginPath(); ctx.arc(15, -9, 8.5, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10, -14); ctx.lineTo(12, -24); ctx.lineTo(16, -15); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(17, -15); ctx.lineTo(21, -24); ctx.lineTo(23, -14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(12, -19, 2.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(20, -7, 5, 4, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(17, -11, 1.8, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(23, -6, 1.8, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+  function drawBoar(a) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.dir * a.scale, a.scale);
+    const bob = Math.sin(a.phase * 2.4) * 1.3;
+    ctx.translate(0, bob);
+    const lp = Math.sin(a.legPhase) * 5;
+    ctx.strokeStyle = '#553b28'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-18, 12); ctx.lineTo(-19 + lp, 26); ctx.moveTo(-7, 14); ctx.lineTo(-8 - lp, 26);
+    ctx.moveTo(8, 14); ctx.lineTo(9 - lp, 26); ctx.moveTo(19, 12); ctx.lineTo(20 + lp, 26);
+    ctx.stroke();
+    // 身体
+    ctx.fillStyle = a.sp.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 28, 16, 0, 0, 6.29); ctx.fill();
+    // 鬃毛
+    ctx.strokeStyle = '#3a281c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-14, -18); ctx.moveTo(-6, -14); ctx.lineTo(-3, -20); ctx.moveTo(6, -14); ctx.lineTo(9, -20); ctx.stroke();
+    // 头
+    ctx.beginPath(); ctx.ellipse(26, -4, 11, 8, -.2, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(20, -11); ctx.lineTo(22, -19); ctx.lineTo(26, -11); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(28, -11); ctx.lineTo(31, -19); ctx.lineTo(34, -10); ctx.closePath(); ctx.fill();
+    // 眼睛 / 獠牙 / 嘴
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(28, -6, 2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#333'; ctx.beginPath(); ctx.ellipse(36, -2, 3, 2.2, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = a.sp.tusk; ctx.beginPath(); ctx.moveTo(33, 1); ctx.lineTo(39, 1); ctx.lineTo(36, 6); ctx.closePath(); ctx.fill();
+    // 尾巴
+    ctx.strokeStyle = a.sp.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-27, -2); ctx.quadraticCurveTo(-33, -6, -31, -12); ctx.stroke();
+    ctx.restore();
+  }
+  const drawers = { rabbit: drawRabbit, duck: drawDuck, deer: drawDeer, fox: drawFox, boar: drawBoar };
+
+  function drawHunter() {
+    const hx = hunter.x, hy = hunter.y;
+    const dx = mouse.x - hx, dy = mouse.y - (hy - 18);
+    const ang = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(hx, hy);
+    // 脚
+    ctx.fillStyle = '#4a2f1b';
+    ctx.beginPath(); ctx.ellipse(-12, 4, 11, 5, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(12, 4, 11, 5, 0, 0, 6.29); ctx.fill();
+    // 身体（猎人夹克）
+    ctx.fillStyle = '#3f7a3a';
+    ctx.beginPath(); ctx.ellipse(0, -22, 15, 20, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#2e5c2c'; ctx.fillRect(-15, -30, 30, 7);
+    // 头 + 帽子
+    ctx.fillStyle = '#f2c79b'; ctx.beginPath(); ctx.arc(0, -52, 12, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#6b4a2f';
+    ctx.beginPath(); ctx.ellipse(0, -59, 14, 6, 0, 0, 6.29); ctx.fill();
+    ctx.fillRect(-9, -70, 18, 11);
+    ctx.fillStyle = '#4a2f1b'; ctx.fillRect(-9, -61, 18, 3);
+    // 眼睛
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-4.5, -52, 1.6, 0, 6.29); ctx.arc(4.5, -52, 1.6, 0, 6.29); ctx.fill();
+    // 手臂 + 步枪（随鼠标瞄准）
+    ctx.save(); ctx.translate(0, -26); ctx.rotate(ang);
+    ctx.strokeStyle = '#f2c79b'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    const rec = hunter.recoil * 6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(16 - rec, 0); ctx.stroke();
+    ctx.fillStyle = '#7a4a22'; ctx.fillRect(10 - rec, -3.5, 34, 7);           // 枪托
+    ctx.fillStyle = '#333'; ctx.fillRect(40 - rec, -2.2, 30, 4.4);             // 枪管
+    if (hunter.muzzle > 0) {
+      ctx.fillStyle = '#ffd93b';
+      ctx.beginPath(); ctx.moveTo(72 - rec, -7); ctx.lineTo(84 - rec, 0); ctx.lineTo(72 - rec, 7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(72 - rec, 0, 3.5, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCrosshair() {
+    if (state !== 'playing') return;
+    const { x, y } = mouse;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2.2;
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.29); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 19, y); ctx.lineTo(x - 7, y); ctx.moveTo(x + 7, y); ctx.lineTo(x + 19, y);
+    ctx.moveTo(x, y - 19); ctx.lineTo(x, y - 7); ctx.moveTo(x, y + 7); ctx.lineTo(x, y + 19);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd93b'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- 更新 ----------
+  function update(dt) {
+    clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 90) { c.x = -90; c.y = 25 + Math.random() * 90; } });
+    hunter.recoil = Math.max(0, hunter.recoil - dt * 6);
+    hunter.muzzle = Math.max(0, hunter.muzzle - dt);
+    hunter.x += (mouse.x - hunter.x) * Math.min(1, dt * 4);
+
+    if (state !== 'playing') return;
+
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; endGame(); }
+    timeNum.textContent = Math.ceil(timeLeft);
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnAnimal();
+      spawnTimer = Math.max(.35, .9 - (60 - timeLeft) / 60 * .45) + Math.random() * .3;
+    }
+
+    for (const b of bullets) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (!b.dead) for (const a of animals) {
+        if (!a.dead && Math.hypot(b.x - a.x, b.y - a.y) < a.r * a.scale + 4) {
+          b.dead = true; hitAnimal(a, b); break;
+        }
+      }
+    }
+    bullets = bullets.filter(b => b.life > 0 && !b.dead && b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
+
+    for (const a of animals) {
+      if (a.dead) { a.deadT += dt; continue; }
+      a.x += a.vx * dt;
+      a.phase += dt * (a.sp.fly ? 3.4 : 2.2);
+      a.legPhase += dt * (6 + Math.abs(a.vx) / 28);
+      if (a.sp.fly) a.y += Math.sin(a.phase * 1.6) * 14 * dt;
+    }
+    animals = animals.filter(a => !a.dead || a.deadT < .45);
+    animals = animals.filter(a => a.x > -90 && a.x < W + 90);
+
+    for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; p.life -= dt; }
+    particles = particles.filter(p => p.life > 0);
+    for (const f of floaters) { f.t += dt; f.y -= 42 * dt; }
+    floaters = floaters.filter(f => f.t < .8);
+    shake = Math.max(0, shake - dt * 22);
+  }
+
+  function render() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    drawSky();
+    for (const t of trees) drawTree(t);
+    drawGround();
+    // 按 y 排序：远的先画，近的盖住远的
+    const sorted = [...animals].sort((a, b) => a.y - b.y);
+    for (const a of sorted) {
+      ctx.save();
+      if (a.dead) ctx.globalAlpha = Math.max(0, 1 - a.deadT * 2.2);
+      if (a.dead) ctx.translate(a.x, a.y), ctx.rotate(a.dir * a.deadT * 1.2), ctx.translate(-a.x, -a.y);
+      drawers[a.key](a);
+      ctx.restore();
+    }
+    drawHunter();
+    // 子弹
+    ctx.fillStyle = '#ffe066';
+    for (const b of bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 3.2, 0, 6.29); ctx.fill(); }
+    // 粒子
+    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life * 1.6); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    // 得分飘字
+    ctx.font = '900 26px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+    for (const f of floaters) {
+      ctx.globalAlpha = 1 - f.t / .8;
+      ctx.fillStyle = '#fff'; ctx.fillText(f.text, f.x, f.y);
+      ctx.fillStyle = '#ffd93b'; ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    drawCrosshair();
+  }
+
+  // ---------- 循环 ----------
+  function loop(ts) {
+    const dt = Math.min(.033, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    update(dt); render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- HUD ----------
+  function updateHUD() {
+    scoreNum.textContent = score;
+    hitNum.textContent = hits;
+    comboNum.textContent = '×' + Math.min(Math.max(combo, 1), 5);
+    comboChip.style.opacity = combo >= 2 ? 1 : .55;
+    ammoEl.innerHTML = '<span style="font-size:22px;line-height:1">∞</span>';
+  }
+
+  // ---------- 开始 / 结束 ----------
+  function startGame() {
+    score = 0; hits = 0; shots = 0; combo = 0; bestCombo = 0; ammo = 6;
+    timeLeft = 60; animals = []; bullets = []; particles = []; floaters = [];
+    spawnTimer = .3; state = 'playing';
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+    reloadTip.classList.remove('show');
+    updateHUD();
+    audio();
+    for (let i = 0; i < 3; i++) setTimeout(spawnAnimal, i * 220);
+  }
+  function endGame() {
+    state = 'over';
+    const acc = shots ? Math.round(hits / shots * 100) : 0;
+    document.getElementById('endScore').textContent = score;
+    document.getElementById('endStats').innerHTML =
+      `🎯 命中 ${hits} 发 · 射击 ${shots} 发 · 命中率 ${acc}%<br>🔥 最高连击 ×${Math.min(Math.max(bestCombo, 1), 5)}`;
+    document.getElementById('rankText').textContent =
+      score >= 600 ? '🏆 狩猎大师！' : score >= 350 ? '🥇 资深猎人' : score >= 180 ? '🥈 新手猎手' : score >= 60 ? '🥉 见习猎人' : '🐣 还需多练！';
+    document.getElementById('endOverlay').classList.remove('hidden');
+    sfx.over();
+  }
+
+  // ---------- 事件 ----------
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX - r.left) * (W / r.width);
+    mouse.y = (e.clientY - r.top) * (H / r.height);
+  });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) shoot(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'r' || e.key === 'R') reload();
+    if (e.key === ' ' && state !== 'playing') startGame();
+  });
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+
+  // ---------- 初始化 ----------
+  makeScenery();
+  for (let i = 0; i < 4; i++) setTimeout(() => { if (state === 'menu') spawnAnimal(); }, i * 300);
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

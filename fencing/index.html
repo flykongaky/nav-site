@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>断头剑斗 · GUILLOTINE FENCING</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720" aria-label="断头剑斗击剑游戏"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-side left">
+      <div class="hud-name"><span id="pNick">铁臂</span><b id="pName">阿力</b></div>
+      <div class="hpbar"><div id="pBar" class="fill"></div><div class="hpgloss"></div></div>
+      <div class="hud-sub"><span id="pHp">110</span> / <span id="pMax">110</span><span id="pWound" class="wound"></span></div>
+    </div>
+    <div class="hud-center">
+      <div id="roundTag">第 1 场 / 3</div>
+      <div id="bleedWarn">流血中</div>
+    </div>
+    <div class="hud-side right">
+      <div class="hud-name"><b id="eName">花俊</b><span id="eNick">笑面先生</span></div>
+      <div class="hpbar"><div id="eBar" class="fill enemy"></div><div class="hpgloss"></div></div>
+      <div class="hud-sub"><span id="eHp">69</span> / <span id="eMax">69</span><span id="eWound" class="wound"></span></div>
+    </div>
+  </div>
+
+  <button id="muteBtn" type="button" aria-label="切换音效">音效：开</button>
+
+  <div id="touchBar" class="hidden">
+    <div class="touch-group">
+      <button type="button" data-key="a" class="move">← 后退</button>
+      <button type="button" data-key="d" class="move">前进 →</button>
+    </div>
+    <div class="touch-group acts">
+      <button type="button" data-key="j" class="light">快刺</button>
+      <button type="button" data-key="k" class="heavy">重斩</button>
+      <button type="button" data-key="guard" class="guard">格挡</button>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="menu-inner">
+      <div class="kicker">FIST SLAM 宇宙 · 花俊篇</div>
+      <h1>断头剑斗</h1>
+      <div class="subtitle">GUILLOTINE FENCING</div>
+      <p class="lead">拳台上的狠角色，换上了剑。选一名拳手走上剑台，目标只有一个：花俊。砍到他血流满地，最后一刀落下——人头落地。</p>
+      <div id="roster" class="roster"></div>
+      <div class="menu-foot">
+        <span>🖱 点击 <b>前进 / 后退</b> 走位</span>
+        <span>点击 <b>快刺 / 重斩</b> 出剑</span>
+        <span>点击 <b>格挡</b> 开关防御</span>
+        <span class="touch-note">📱 手机：点击角色开始，底部大按钮操作 · 横屏画面更大</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="endScreen" class="overlay hidden">
+    <div class="end-panel">
+      <div id="endKicker" class="kicker">K.O.</div>
+      <h2 id="endTitle">血刃杯冠军</h2>
+      <p id="endSub">三名对手全部倒在你的剑下。</p>
+      <div id="endStats" class="end-stats"></div>
+      <button id="againBtn" type="button" class="primary-btn">再战一次</button>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
