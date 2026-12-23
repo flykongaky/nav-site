@@ -3,481 +3,293 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>尤毅18913880321的导航</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<title>大话导航 - 上网从这里开始</title>
 <style>
-  :root {
-    --bg: #0f1117;
-    --bg2: #1a1d27;
-    --bg3: #22263a;
-    --accent: #4f8ef7;
-    --accent2: #7c5cfc;
-    --text: #e8eaf0;
-    --text2: #8b92a8;
-    --card: #181c2e;
-    --card-hover: #1e2336;
-    --border: rgba(255,255,255,0.07);
-    --glow: rgba(79,142,247,0.15);
+  :root{
+    --bg:#f3f5f8; --card:#ffffff; --ink:#1c2430; --muted:#7b8798;
+    --line:#e6eaf0; --brand:#1aa76b; --brand-dark:#0f7d4f;
+    --radius:14px; --shadow:0 2px 10px rgba(20,40,70,.06);
   }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Noto Sans SC', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(79,142,247,0.12), transparent),
-      radial-gradient(ellipse 40% 30% at 80% 80%, rgba(124,92,252,0.08), transparent);
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 420px at 15% -10%, #dff7ea 0%, transparent 60%),
+      radial-gradient(800px 380px at 90% -8%, #e3efff 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink); font-size:14px; line-height:1.45;
   }
+  a{color:inherit;text-decoration:none}
+  button,input{font-family:inherit}
 
-  /* Header */
-  .header {
-    padding: 36px 40px 20px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(15,17,23,0.85);
-    backdrop-filter: blur(16px);
-  }
-  .logo {
-    font-size: 22px;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -0.5px;
-    white-space: nowrap;
-  }
-  .search-bar {
-    flex: 1;
-    max-width: 600px;
-    display: flex;
-    align-items: center;
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-  .search-bar:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--glow);
-  }
-  .search-engine-select {
-    background: var(--bg3);
-    border: none;
-    color: var(--text2);
-    padding: 10px 12px;
-    font-size: 13px;
-    font-family: inherit;
-    cursor: pointer;
-    outline: none;
-    border-right: 1px solid var(--border);
-  }
-  .search-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: var(--text);
-    padding: 10px 16px;
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-  }
-  .search-input::placeholder { color: var(--text2); }
-  .search-btn {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border: none;
-    color: white;
-    padding: 10px 18px;
-    cursor: pointer;
-    font-size: 14px;
-    font-family: inherit;
-    transition: opacity 0.2s;
-  }
-  .search-btn:hover { opacity: 0.85; }
+  .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar-in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.5px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#0ea5a4);display:grid;place-items:center;color:#fff;font-size:16px;box-shadow:0 4px 10px rgba(14,165,110,.28)}
+  .brand .name b{color:var(--brand-dark)}
+  .brand .name small{display:block;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+  .top-links{display:flex;gap:18px;font-size:13px;color:#4d5a6b;flex-wrap:wrap;align-items:center}
+  .top-links a:hover{color:var(--brand)}
+  .top-links .clock{color:var(--muted);font-variant-numeric:tabular-nums}
 
-  /* Date/time */
-  .datetime {
-    text-align: right;
-    white-space: nowrap;
+  .hero{max-width:1100px;margin:0 auto;padding:36px 20px 8px;text-align:center}
+  .hero h1{font-size:30px;font-weight:800;letter-spacing:1px}
+  .hero h1 em{font-style:normal;color:var(--brand)}
+  .hero p.sub{color:var(--muted);margin-top:6px;font-size:13px}
+  .search-wrap{margin:22px auto 0;max-width:700px}
+  .search-box{
+    display:flex;align-items:center;background:#fff;border:1px solid #dfe5ec;border-radius:16px;
+    padding:6px 6px 6px 10px;box-shadow:0 6px 24px rgba(20,60,110,.08);gap:6px;
   }
-  .datetime .time {
-    font-size: 20px;
-    font-weight: 300;
-    color: var(--text);
-    letter-spacing: 2px;
-  }
-  .datetime .date {
-    font-size: 11px;
-    color: var(--text2);
-    margin-top: 2px;
-  }
+  .search-box:focus-within{border-color:#9fdcbd;box-shadow:0 6px 26px rgba(26,167,107,.16)}
+  .engines{display:flex;gap:2px;background:#f2f5f8;border-radius:11px;padding:3px;flex:none}
+  .engines button{border:0;background:transparent;padding:7px 14px;border-radius:9px;font-size:13px;color:#5b6878;cursor:pointer;white-space:nowrap;transition:.15s}
+  .engines button:hover{color:#111}
+  .engines button.active{background:#fff;color:var(--brand-dark);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;padding:10px 8px}
+  .search-box input::placeholder{color:#9aa7b7}
+  .search-box .go{border:0;cursor:pointer;background:linear-gradient(135deg,#1ab76c,#0e96a8);color:#fff;font-size:15px;font-weight:700;padding:11px 26px;border-radius:11px;letter-spacing:2px;transition:.15s;white-space:nowrap}
+  .search-box .go:hover{filter:brightness(1.05);transform:translateY(-1px)}
 
-  /* Main */
-  .main {
-    padding: 32px 40px;
-    max-width: 1400px;
-    margin: 0 auto;
+  .wrap{max-width:1100px;margin:0 auto;padding:18px 20px 40px}
+  .spotlight{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  .spot{
+    display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 15px;box-shadow:var(--shadow);transition:transform .16s,box-shadow .16s,border-color .16s;
   }
+  .spot:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(20,60,110,.12);border-color:#c9ecd9}
+  .ico{
+    display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:-.3px;
+    width:42px;height:42px;border-radius:11px;flex:none;font-size:17px;
+    background:linear-gradient(140deg, var(--c1,#556), var(--c2,#334));
+    box-shadow:inset 0 -6px 10px rgba(0,0,0,.12);
+    text-shadow:0 1px 1px rgba(0,0,0,.15);
+  }
+  .spot .txt b{display:flex;align-items:center;gap:5px;font-size:15px}
+  .spot .txt small{display:block;color:var(--muted);font-size:11.5px}
 
-  /* Group */
-  .group { margin-bottom: 36px; }
-  .group-title {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text2);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .group-title::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
+  .section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px 12px;margin-top:16px}
+  .sec-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .sec-head .bar{width:4px;height:16px;border-radius:3px;background:var(--brand)}
+  .sec-head h2{font-size:15.5px;font-weight:800;letter-spacing:.3px}
+  .sec-head .count{font-size:11.5px;color:#9aa7b7;margin-left:auto}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+  .site{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s;min-width:0}
+  .site:hover{background:#f5faf7;border-color:#d6efe1;transform:translateX(2px)}
+  .site .ico{width:36px;height:36px;border-radius:9px;font-size:14px}
+  .site .txt{min-width:0}
+  .site .txt b{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;white-space:nowrap}
+  .site .txt small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px;background:#ffeceb;color:#e0483f;flex:none}
 
-  /* Cards grid */
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 10px;
-  }
-  .card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 16px 12px 14px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    text-decoration: none;
-    color: var(--text);
-    transition: all 0.18s;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-  }
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, var(--glow), transparent);
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .card:hover {
-    background: var(--card-hover);
-    border-color: rgba(79,142,247,0.3);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.3), 0 0 0 1px rgba(79,142,247,0.15);
-  }
-  .card:hover::before { opacity: 1; }
-  .card-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    background: var(--bg3);
-    position: relative;
-    z-index: 1;
-    flex-shrink: 0;
-  }
-  .card-icon img {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    object-fit: contain;
-  }
-  .card-label {
-    font-size: 12px;
-    color: var(--text2);
-    text-align: center;
-    line-height: 1.4;
-    position: relative;
-    z-index: 1;
-    word-break: break-all;
-  }
-  .card:hover .card-label { color: var(--text); }
+  footer{text-align:center;color:#98a4b3;font-size:12px;padding:10px 20px 34px}
+  footer kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:11px}
 
-  /* Footer */
-  .footer {
-    text-align: center;
-    padding: 24px;
-    color: var(--text2);
-    font-size: 12px;
-    border-top: 1px solid var(--border);
+  @media (max-width:860px){
+    .spotlight{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
-
-  /* Scrollbar */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  @media (max-width:760px){
+    .top-links{display:none}
+    .hero{padding:24px 14px 6px}
+    .hero h1{font-size:23px}
+    .search-box{flex-wrap:wrap;padding:8px;border-radius:14px}
+    .engines{width:100%;justify-content:center}
+    .engines button{flex:1}
+    .search-box input{flex:1 1 140px}
+    .wrap{padding:12px 12px 30px}
+  }
+  @media (max-width:460px){
+    .spotlight{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div class="logo">尤毅导航</div>
-  <div class="search-bar">
-    <select class="search-engine-select" id="engine">
-      <option value="https://www.google.com/search?q=">Google</option>
-      <option value="https://www.baidu.com/s?wd=">百度</option>
-      <option value="https://www.bing.com/search?q=">Bing</option>
-    </select>
-    <input class="search-input" id="q" type="text" placeholder="搜索或输入网址…" autofocus>
-    <button class="search-btn" onclick="doSearch()">搜索</button>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="logo">导</span>
+      <span class="name"><b>大话导航</b><small>上网从这里开始</small></span>
+    </div>
+    <nav class="top-links" aria-label="快捷链接">
+      <a href="https://www.baidu.com" target="_blank" rel="noopener noreferrer">百度</a>
+      <a href="https://www.google.com" target="_blank" rel="noopener noreferrer">Google</a>
+      <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">YouTube</a>
+      <a href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer">哔哩哔哩</a>
+      <a href="https://www.douyin.com/" target="_blank" rel="noopener noreferrer">抖音</a>
+      <a href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek</a>
+      <a href="https://x.com" target="_blank" rel="noopener noreferrer">X</a>
+      <a href="https://www.msn.com" target="_blank" rel="noopener noreferrer">MSN</a>
+      <a href="/game/" target="_blank" rel="noopener noreferrer">🏹 打猎小游戏</a>
+      <a href="/fist/" target="_blank" rel="noopener noreferrer">👊 打死他</a>
+      <a href="/fencing/" target="_blank" rel="noopener noreferrer">⚔️ 断头剑斗</a>
+      <a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://hk.btdig.com/" target="_blank" rel="noopener noreferrer">BTDig</a>
+      <span class="clock" id="clock"></span>
+    </nav>
   </div>
-  <div class="datetime">
-    <div class="time" id="time">--:--</div>
-    <div class="date" id="date">---</div>
-  </div>
-</div>
+</header>
 
-<div class="main">
+<main>
+  <section class="hero">
+    <h1>精彩网址 <em>一网打尽</em></h1>
+    <p class="sub">常用网站 · 一键直达</p>
+    <div class="search-wrap">
+      <form class="search-box" id="searchForm" autocomplete="off">
+        <div class="engines" id="engines" role="tablist" aria-label="选择搜索引擎">
+          <button type="button" data-engine="baidu" class="active">百度</button>
+          <button type="button" data-engine="google">Google</button>
+        </div>
+        <input id="q" name="q" type="search" placeholder="输入你想搜索的内容…" aria-label="搜索关键词">
+        <button class="go" type="submit">搜索</button>
+      </form>
+    </div>
 
-  <div class="group">
-    <div class="group-title">🤖 AI 工具</div>
-    <div class="cards">
-      <a class="card" href="https://chatgpt.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=chatgpt.com&sz=64" onerror="this.parentNode.innerHTML='🤖'"></div>
-        <div class="card-label">ChatGPT</div>
+    <div class="spotlight" aria-label="精选网站">
+      <a class="spot" href="https://www.google.com" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#4285f4;--c2:#1a73e8">G</span>
+        <span class="txt"><b>Google</b><small>全球搜索</small></span>
       </a>
-      <a class="card" href="https://claude.ai/new" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=claude.ai&sz=64" onerror="this.parentNode.innerHTML='🧠'"></div>
-        <div class="card-label">Claude</div>
+      <a class="spot" href="https://www.baidu.com" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#3b55f5;--c2:#1f2fb8">百</span>
+        <span class="txt"><b>百度</b><small>百度一下，你就知道</small></span>
       </a>
-      <a class="card" href="https://chat.qwen.ai/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=qwen.ai&sz=64" onerror="this.parentNode.innerHTML='🌟'"></div>
-        <div class="card-label">通义千问</div>
+      <a class="spot" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#ff4e45;--c2:#d90000">▶</span>
+        <span class="txt"><b>YouTube</b><small>全球视频平台</small></span>
       </a>
-      <a class="card" href="https://www.coze.cn/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=coze.cn&sz=64" onerror="this.parentNode.innerHTML='⚙️'"></div>
-        <div class="card-label">扣子 Coze</div>
+      <a class="spot" href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#ff7fb0;--c2:#fb7299">B</span>
+        <span class="txt"><b>哔哩哔哩</b><small>年轻人的视频社区</small></span>
       </a>
-      <a class="card" href="https://opencode.ai/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=opencode.ai&sz=64" onerror="this.parentNode.innerHTML='💻'"></div>
-        <div class="card-label">OpenCode</div>
+      <a class="spot" href="https://www.douyin.com/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#25f4ee;--c2:#fe2c55">抖</span>
+        <span class="txt"><b>抖音</b><small>记录美好生活</small></span>
+      </a>
+      <a class="spot" href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#4d6bfe;--c2:#1a2fd6">DS</span>
+        <span class="txt"><b>DeepSeek</b><small>AI 智能助手</small></span>
+      </a>
+      <a class="spot" href="https://x.com" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#2b2b2b;--c2:#000">𝕏</span>
+        <span class="txt"><b>X</b><small>全球实时社交</small></span>
+      </a>
+      <a class="spot" href="https://missav.ws" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#ff6b81;--c2:#c9184a">18</span>
+        <span class="txt"><b>MissAV <span class="tag">18+</span></b><small>成人影音</small></span>
+      </a>
+      <a class="spot" href="https://www.msn.com/zh-cn" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#2f8bff;--c2:#0b4f9c">M</span>
+        <span class="txt"><b>MSN</b><small>新闻资讯门户</small></span>
+      </a>
+      <a class="spot" href="/game/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#6abf4b;--c2:#2f7d1a">🏹</span>
+        <span class="txt"><b>打猎小游戏</b><small>绿草原猎手 · 无限子弹</small></span>
+      </a>
+      <a class="spot" href="/fist/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#ff5a5f;--c2:#c1121f">👊</span>
+        <span class="txt"><b>打死他</b><small>拳击花俊 · 30 拳打死</small></span>
+      </a>
+      <a class="spot" href="/fencing/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#8f1d1d;--c2:#3a0a0a">⚔</span>
+        <span class="txt"><b>断头剑斗</b><small>击剑处决 · 花俊篇</small></span>
+      </a>
+      <a class="spot" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#3a3a3a;--c2:#111">GH</span>
+        <span class="txt"><b>GitHub</b><small>全球代码托管平台</small></span>
+      </a>
+      <a class="spot" href="https://hk.btdig.com/" target="_blank" rel="noopener noreferrer">
+        <span class="ico" style="--c1:#7c5cff;--c2:#4338ca">BT</span>
+        <span class="txt"><b>BTDig</b><small>BT 磁力搜索</small></span>
       </a>
     </div>
+  </section>
+
+  <div class="wrap">
+    <section class="section">
+      <div class="sec-head"><span class="bar"></span><h2>搜索引擎</h2><span class="count">2 个站点</span></div>
+      <div class="grid">
+        <a class="site" href="https://www.google.com" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#4285f4;--c2:#1a73e8">G</span><span class="txt"><b>Google</b><small>全球最大搜索引擎</small></span></a>
+        <a class="site" href="https://www.baidu.com" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#3b55f5;--c2:#1f2fb8">百</span><span class="txt"><b>百度</b><small>百度一下，你就知道</small></span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="bar"></span><h2>视频 · 影音</h2><span class="count">4 个站点</span></div>
+      <div class="grid">
+        <a class="site" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#ff4e45;--c2:#d90000">▶</span><span class="txt"><b>YouTube</b><small>全球视频平台</small></span></a>
+        <a class="site" href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#ff7fb0;--c2:#fb7299">B</span><span class="txt"><b>哔哩哔哩</b><small>年轻人的视频社区</small></span></a>
+        <a class="site" href="https://www.douyin.com/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#25f4ee;--c2:#fe2c55">抖</span><span class="txt"><b>抖音</b><small>短视频 · 直播</small></span></a>
+        <a class="site" href="https://missav.ws" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#ff6b81;--c2:#c9184a">18</span><span class="txt"><b>MissAV <span class="tag">18+</span></b><small>成人影音</small></span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="bar"></span><h2>本站小游戏</h2><span class="count">3 个站点</span></div>
+      <div class="grid">
+        <a class="site" href="/game/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#6abf4b;--c2:#2f7d1a">🏹</span><span class="txt"><b>打猎小游戏</b><small>绿草原猎手 · 无限子弹</small></span></a>
+        <a class="site" href="/fist/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#ff5a5f;--c2:#c1121f">👊</span><span class="txt"><b>打死他</b><small>拳击花俊 · 30 拳打死</small></span></a>
+        <a class="site" href="/fencing/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#8f1d1d;--c2:#3a0a0a">⚔</span><span class="txt"><b>断头剑斗</b><small>击剑处决花俊 · 支持手机</small></span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="bar"></span><h2>工具 · 资源</h2><span class="count">3 个站点</span></div>
+      <div class="grid">
+        <a class="site" href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#4d6bfe;--c2:#1a2fd6">DS</span><span class="txt"><b>DeepSeek</b><small>AI 智能助手</small></span></a>
+        <a class="site" href="https://github.com/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#3a3a3a;--c2:#111">GH</span><span class="txt"><b>GitHub</b><small>全球代码托管平台</small></span></a>
+        <a class="site" href="https://hk.btdig.com/" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#7c5cff;--c2:#4338ca">BT</span><span class="txt"><b>BTDig</b><small>BT 磁力搜索</small></span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="bar"></span><h2>社交 · 资讯</h2><span class="count">2 个站点</span></div>
+      <div class="grid">
+        <a class="site" href="https://x.com" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#333;--c2:#000">𝕏</span><span class="txt"><b>X (Twitter)</b><small>全球实时社交</small></span></a>
+        <a class="site" href="https://www.msn.com/zh-cn" target="_blank" rel="noopener noreferrer"><span class="ico" style="--c1:#2f8bff;--c2:#0b4f9c">M</span><span class="txt"><b>MSN</b><small>新闻资讯门户</small></span></a>
+      </div>
+    </section>
   </div>
+</main>
 
-  <div class="group">
-    <div class="group-title">🔍 搜索 & 资讯</div>
-    <div class="cards">
-      <a class="card" href="https://www.google.com.hk/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=google.com&sz=64" onerror="this.parentNode.innerHTML='🔍'"></div>
-        <div class="card-label">Google</div>
-      </a>
-      <a class="card" href="https://www.baidu.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=baidu.com&sz=64" onerror="this.parentNode.innerHTML='🔍'"></div>
-        <div class="card-label">百度</div>
-      </a>
-      <a class="card" href="https://translate.google.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=translate.google.com&sz=64" onerror="this.parentNode.innerHTML='🌐'"></div>
-        <div class="card-label">Google 翻译</div>
-      </a>
-      <a class="card" href="https://news.google.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=news.google.com&sz=64" onerror="this.parentNode.innerHTML='📰'"></div>
-        <div class="card-label">Google 新闻</div>
-      </a>
-      <a class="card" href="https://www.reddit.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=reddit.com&sz=64" onerror="this.parentNode.innerHTML='📢'"></div>
-        <div class="card-label">Reddit</div>
-      </a>
-    </div>
-  </div>
-
-  <div class="group">
-    <div class="group-title">📺 视频 & 娱乐</div>
-    <div class="cards">
-      <a class="card" href="https://www.youtube.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=youtube.com&sz=64" onerror="this.parentNode.innerHTML='▶️'"></div>
-        <div class="card-label">YouTube</div>
-      </a>
-      <a class="card" href="https://www.netflix.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=netflix.com&sz=64" onerror="this.parentNode.innerHTML='🎬'"></div>
-        <div class="card-label">Netflix</div>
-      </a>
-      <a class="card" href="https://www.yfsp.tv/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=yfsp.tv&sz=64" onerror="this.parentNode.innerHTML='🎥'"></div>
-        <div class="card-label">爱壹帆</div>
-      </a>
-      <a class="card" href="https://www.ixigua.com/my/favorite/all" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=ixigua.com&sz=64" onerror="this.parentNode.innerHTML='🍉'"></div>
-        <div class="card-label">西瓜视频</div>
-      </a>
-      <a class="card" href="https://xiaoyakankan.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=xiaoyakankan.com&sz=64" onerror="this.parentNode.innerHTML='🦆'"></div>
-        <div class="card-label">小鸭看看</div>
-      </a>
-      <a class="card" href="https://www.dygod.net/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=dygod.net&sz=64" onerror="this.parentNode.innerHTML='🎞️'"></div>
-        <div class="card-label">电影天堂</div>
-      </a>
-      <a class="card" href="https://youtube.iiilab.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=youtube.iiilab.com&sz=64" onerror="this.parentNode.innerHTML='⬇️'"></div>
-        <div class="card-label">YouTube 下载</div>
-      </a>
-      <a class="card" href="https://www.romsgames.net/roms/playstation/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=romsgames.net&sz=64" onerror="this.parentNode.innerHTML='🎮'"></div>
-        <div class="card-label">PS ROM 游戏</div>
-      </a>
-    </div>
-  </div>
-
-  <div class="group">
-    <div class="group-title">💼 工作 & 国网</div>
-    <div class="cards">
-      <a class="card" href="https://dcp.sgcc.com.cn/base/plan/commOrderview" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=sgcc.com.cn&sz=64" onerror="this.parentNode.innerHTML='⚡'"></div>
-        <div class="card-label">国网 DCP</div>
-      </a>
-      <a class="card" href="http://www.coc.gov.cn/coc/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=coc.gov.cn&sz=64" onerror="this.parentNode.innerHTML='🏗️'"></div>
-        <div class="card-label">建造师网</div>
-      </a>
-      <a class="card" href="https://www.evus.gov/evusStatus?authFailed=false" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=evus.gov&sz=64" onerror="this.parentNode.innerHTML='🛂'"></div>
-        <div class="card-label">EVUS 签证</div>
-      </a>
-      <a class="card" href="https://console.ucloud.cn/light-server/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=ucloud.cn&sz=64" onerror="this.parentNode.innerHTML='☁️'"></div>
-        <div class="card-label">UCloud</div>
-      </a>
-      <a class="card" href="https://docs.google.com/spreadsheets/u/0/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=docs.google.com&sz=64" onerror="this.parentNode.innerHTML='📊'"></div>
-        <div class="card-label">Google 表格</div>
-      </a>
-      <a class="card" href="https://mail.google.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=mail.google.com&sz=64" onerror="this.parentNode.innerHTML='📧'"></div>
-        <div class="card-label">Gmail</div>
-      </a>
-      <a class="card" href="https://www.facebook.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=facebook.com&sz=64" onerror="this.parentNode.innerHTML='📘'"></div>
-        <div class="card-label">Facebook</div>
-      </a>
-    </div>
-  </div>
-
-  <div class="group">
-    <div class="group-title">📚 学习 & 阅读</div>
-    <div class="cards">
-      <a class="card" href="https://study.xiaoe-tech.com/t_l/learnIndex?type=wx#/muti_index" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=xiaoe-tech.com&sz=64" onerror="this.parentNode.innerHTML='📖'"></div>
-        <div class="card-label">小鹅通</div>
-      </a>
-      <a class="card" href="https://class.damiaoedu.com:44313/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=damiaoedu.com&sz=64" onerror="this.parentNode.innerHTML='🐱'"></div>
-        <div class="card-label">大喵前端</div>
-      </a>
-      <a class="card" href="https://user.yizhiknow.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=yizhiknow.com&sz=64" onerror="this.parentNode.innerHTML='💡'"></div>
-        <div class="card-label">易知课堂</div>
-      </a>
-      <a class="card" href="https://kdp.amazon.com/en_US/bookshelf" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=kdp.amazon.com&sz=64" onerror="this.parentNode.innerHTML='📚'"></div>
-        <div class="card-label">Amazon KDP</div>
-      </a>
-      <a class="card" href="https://annas-archive.org/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=annas-archive.org&sz=64" onerror="this.parentNode.innerHTML='🏛️'"></div>
-        <div class="card-label">安娜档案</div>
-      </a>
-    </div>
-  </div>
-
-  <div class="group">
-    <div class="group-title">🛠 工具 & 下载</div>
-    <div class="cards">
-      <a class="card" href="https://www.text-to-speech.online/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=text-to-speech.online&sz=64" onerror="this.parentNode.innerHTML='🔊'"></div>
-        <div class="card-label">文本转语音</div>
-      </a>
-      <a class="card" href="https://ttsopenai.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=ttsopenai.com&sz=64" onerror="this.parentNode.innerHTML='🎙️'"></div>
-        <div class="card-label">OpenAI TTS</div>
-      </a>
-      <a class="card" href="https://mypikpak.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=mypikpak.com&sz=64" onerror="this.parentNode.innerHTML='📦'"></div>
-        <div class="card-label">PikPak</div>
-      </a>
-      <a class="card" href="https://pan.baidu.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=pan.baidu.com&sz=64" onerror="this.parentNode.innerHTML='💾'"></div>
-        <div class="card-label">百度网盘</div>
-      </a>
-      <a class="card" href="https://github.com/2dust/v2rayN/releases" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=github.com&sz=64" onerror="this.parentNode.innerHTML='🚀'"></div>
-        <div class="card-label">v2rayN</div>
-      </a>
-      <a class="card" href="https://s.10086.quest/user" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=10086.quest&sz=64" onerror="this.parentNode.innerHTML='✈️'"></div>
-        <div class="card-label">小机场</div>
-      </a>
-      <a class="card" href="https://www.taobao.com/" target="_blank">
-        <div class="card-icon"><img src="https://www.google.com/s2/favicons?domain=taobao.com&sz=64" onerror="this.parentNode.innerHTML='🛍️'"></div>
-        <div class="card-label">淘宝</div>
-      </a>
-    </div>
-  </div>
-
-</div>
-
-<div class="footer">尤毅的私人导航页 · 基于 Chrome 书签生成</div>
+<footer>
+  大话导航 · 部分链接为第三方站点，点击将在新标签页打开 · 按 <kbd>Ctrl</kbd> + <kbd>D</kbd> 可收藏本页
+</footer>
 
 <script>
-// Clock
-function updateTime() {
-  const now = new Date();
-  const h = String(now.getHours()).padStart(2,'0');
-  const m = String(now.getMinutes()).padStart(2,'0');
-  document.getElementById('time').textContent = h + ':' + m;
-  const days = ['日','一','二','三','四','五','六'];
-  document.getElementById('date').textContent =
-    now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日 周' + days[now.getDay()];
-}
-updateTime();
-setInterval(updateTime, 30000);
-
-// Search
-document.getElementById('q').addEventListener('keydown', e => {
-  if (e.key === 'Enter') doSearch();
-});
-function doSearch() {
-  const q = document.getElementById('q').value.trim();
-  if (!q) return;
-  const engine = document.getElementById('engine').value;
-  // Direct URL?
-  if (/^https?:\/\//.test(q) || /^[a-z0-9-]+\.[a-z]{2,}/.test(q)) {
-    window.open(q.startsWith('http') ? q : 'https://' + q, '_blank');
-  } else {
-    window.open(engine + encodeURIComponent(q), '_blank');
+(function(){
+  var clock = document.getElementById('clock');
+  var days = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  function tick(){
+    var d = new Date();
+    function p(n){ return n < 10 ? '0' + n : '' + n; }
+    clock.textContent = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + days[d.getDay()] + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
   }
-}
+  tick(); setInterval(tick, 1000);
 
-// Stagger card animation on load
-document.querySelectorAll('.card').forEach((card, i) => {
-  card.style.opacity = '0';
-  card.style.transform = 'translateY(12px)';
-  card.style.transition = 'opacity 0.3s, transform 0.3s, background 0.18s, border-color 0.18s, box-shadow 0.18s';
-  setTimeout(() => {
-    card.style.opacity = '1';
-    card.style.transform = 'translateY(0)';
-  }, 60 + i * 18);
-});
+  var current = 'baidu';
+  var engines = {
+    baidu: 'https://www.baidu.com/s?wd=',
+    google: 'https://www.google.com/search?q='
+  };
+  var tabs = document.getElementById('engines').querySelectorAll('button');
+  Array.prototype.forEach.call(tabs, function(btn){
+    btn.addEventListener('click', function(){
+      current = btn.getAttribute('data-engine');
+      Array.prototype.forEach.call(tabs, function(b){ b.classList.toggle('active', b === btn); });
+      document.getElementById('q').focus();
+    });
+  });
+  document.getElementById('searchForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var q = document.getElementById('q').value.trim();
+    if (!q) { document.getElementById('q').focus(); return; }
+    window.location.href = engines[current] + encodeURIComponent(q);
+  });
+})();
 </script>
 </body>
 </html>
