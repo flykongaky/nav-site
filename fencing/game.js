@@ -926,7 +926,7 @@
     if (champion) {
       el('endSub').textContent = '花俊的头颅滚落在剑台边，身首异处。';
     } else {
-      const winnerName = winner && winner.def.id === 'huajun' ? '花俊' : (winner ? winner.def.name : '对手');
+      const winnerName = winner ? winner.def.name : '对手';
       el('endSub').textContent = '败给：' + (winner ? winnerName + ' · ' + winner.def.nick : '对手') + '。下次先把剑抬起来。';
     }
     el('endStats').innerHTML =
