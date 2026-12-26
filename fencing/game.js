@@ -48,7 +48,7 @@
       boot: '#1a1a22', accent: '#57a8ff', glow: 'rgba(87,168,255,.3)'
     },
     {
-      id: 'huajun', name: '花俊', nick: '笑面先生', tag: '拳台老熟人 · 如今执剑',
+      id: 'huajun', name: '叫花子', nick: '笑面先生', tag: '拳台老熟人 · 如今执剑',
       hp: 138, speed: 195, power: 19, reach: 1.08,
       skin: '#d6a27c', skinShade: '#b07c58', hair: 'gray', hairColor: '#8a8a8a',
       glasses: true, suit: true, singlet: '#1d2f52', trim: '#a9c8e8',
@@ -795,6 +795,19 @@
     c.rotate(h.rot);
     c.scale(f.facing, 1);
     drawHead(c, f.def, 0, 0, 'dead');
+    // 头上沾血
+    c.save();
+    c.fillStyle = 'rgba(178,12,20,.9)';
+    c.beginPath(); c.ellipse(-14, -20, 9, 5, -0.45, 0, 6.283); c.fill();
+    c.beginPath(); c.ellipse(10, -14, 6, 4, 0.25, 0, 6.283); c.fill();
+    c.beginPath(); c.ellipse(17, 2, 4, 7, 0.1, 0, 6.283); c.fill();
+    c.beginPath(); c.ellipse(-18, 7, 5, 3, 0.6, 0, 6.283); c.fill();
+    c.strokeStyle = 'rgba(155,8,16,.92)'; c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-12, -17); c.quadraticCurveTo(-11, -6, -13, 3); c.stroke();
+    c.beginPath(); c.moveTo(9, -11); c.quadraticCurveTo(9, 0, 12, 8); c.stroke();
+    c.fillStyle = 'rgba(255,80,70,.35)';
+    c.beginPath(); c.ellipse(-15, -21, 3, 1.5, -0.45, 0, 6.283); c.fill();
+    c.restore();
     c.restore();
   }
 
@@ -877,11 +890,11 @@
     p.headDetached = false; p.head = null; p.bodyTilt = 0; p.decapTime = 0;
     p.move = 0; p.walkPhase = 0;
     G.announce = {
-      title: G.opponents.length === 1 ? '处决花俊' : '最终战',
+      title: G.opponents.length === 1 ? '处决叫花子' : '最终战',
       sub: '对手：' + G.opponents[G.round].name + ' · ' + G.opponents[G.round].nick,
       time: 1.35, dur: 1.35
     };
-    el('roundTag').textContent = G.opponents.length === 1 ? '处决战 · 花俊' : '第 ' + (G.round + 1) + ' 场 / ' + G.opponents.length;
+    el('roundTag').textContent = G.opponents.length === 1 ? '处决战 · 叫花子' : '第 ' + (G.round + 1) + ' 场 / ' + G.opponents.length;
     el('pNick').textContent = p.def.nick; el('pName').textContent = p.def.name;
     el('pMax').textContent = p.maxHp;
     el('eName').textContent = G.enemy.def.name; el('eNick').textContent = G.enemy.def.nick;
@@ -904,19 +917,55 @@
 
   function showEnd(champion, winner) {
     G.mode = 'ended';
+    G.shake = 0;
+    G.slowmo = 0;
+    el('hud').classList.add('hidden');
     el('touchBar').classList.add('hidden');
     el('endKicker').textContent = champion ? 'TARGET ELIMINATED' : 'YOU DIED';
-    el('endTitle').textContent = champion ? '花俊伏诛' : '你被斩首';
+    el('endTitle').textContent = champion ? '花俊已被斩首' : '你被斩首';
     if (champion) {
       el('endSub').textContent = '花俊的头颅滚落在剑台边，身首异处。';
     } else {
-      el('endSub').textContent = '败给：' + (winner ? winner.def.name + ' · ' + winner.def.nick : '对手') + '。下次先把剑抬起来。';
+      const winnerName = winner && winner.def.id === 'huajun' ? '花俊' : (winner ? winner.def.name : '对手');
+      el('endSub').textContent = '败给：' + (winner ? winnerName + ' · ' + winner.def.nick : '对手') + '。下次先把剑抬起来。';
     }
     el('endStats').innerHTML =
       '<div class="cell"><b>' + Math.floor(G.totalTime) + 's</b><span>总用时</span></div>' +
       '<div class="cell"><b>' + G.stats.hits + '</b><span>命中次数</span></div>' +
       '<div class="cell"><b>' + G.stats.kills + '</b><span>斩首数</span></div>';
     el('endScreen').classList.remove('hidden');
+  }
+
+  function snapDecapPose(f) {
+    if (!f || !f.head) return;
+    const h = f.head;
+    h.x = clamp(f.x - f.facing * 235, 110, W - 90);
+    h.y = FLOOR - 24;
+    h.rot = (f.facing < 0 ? 1 : -1) * 1.42;
+    h.vx = 0; h.vy = 0; h.vr = 0;
+    f.bodyTilt = -1.26;
+    f.decapTime = Math.max(f.decapTime, 1.2);
+  }
+
+  function spawnHeadBloodBurst(f) {
+    if (!f || !f.head) return;
+    const h = f.head;
+    // 头颅落地处喷溅的血花（冻结在结局画面里）
+    for (let i = 0; i < 38; i++) {
+      const ang = rand(-Math.PI * 0.96, -Math.PI * 0.04);
+      const dist = rand(20, 125);
+      G.particles.push({
+        x: h.x + Math.cos(ang) * dist * 1.15,
+        y: FLOOR - 10 + Math.sin(ang) * dist * 0.78,
+        vx: 0, vy: 0,
+        size: rand(2.2, 7.5), life: 1, maxLife: 1,
+        color: Math.random() < 0.3 ? '#ff4034' : (Math.random() < 0.5 ? '#c41118' : '#8e0a10'),
+        floor: 999
+      });
+    }
+    for (let i = 0; i < 14; i++) {
+      addDecal(h.x + rand(-120, 120), FLOOR + rand(-2, 18), rand(5, 24), rand(0.35, 0.68));
+    }
   }
 
   function finishRound(pe) {
@@ -1024,9 +1073,9 @@
     victim.headDetached = true;
     victim.head = {
       x: hx, y: hy,
-      vx: -victim.facing * rand(200, 340),
-      vy: rand(-620, -510),
-      rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * rand(5.5, 9.5)
+      vx: -victim.facing * rand(150, 220),
+      vy: rand(-500, -430),
+      rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * rand(5.5, 8.5)
     };
     G.slowmo = 1.18;
     G.shake = 28;
@@ -1045,7 +1094,7 @@
     f.decapTime += dt;
     const h = f.head;
     if (h) {
-      h.x += h.vx * dt;
+      h.x = clamp(h.x + h.vx * dt, 80, W - 80);
       h.y += h.vy * dt;
       h.vy += 1450 * dt;
       h.rot += h.vr * dt;
@@ -1278,6 +1327,7 @@
   let lastTs = 0;
 
   function update(dtReal) {
+    if (G.mode === 'ended') return; // 结局字幕出现后定格在头颅落地画面
     G.time += dtReal;
     if (G.announce) {
       G.announce.time -= dtReal;
@@ -1325,6 +1375,12 @@
       if (G.pendingEnd.timer <= 0) {
         const pe = G.pendingEnd;
         G.pendingEnd = null;
+        snapDecapPose(pe.victim);
+        G.particles.length = 0;
+        G.sparks.length = 0;
+        G.floaters.length = 0;
+        G.announce = null;
+        spawnHeadBloodBurst(pe.victim);
         finishRound(pe);
       }
     }
@@ -1534,6 +1590,15 @@
   }
 
   function bindInput() {
+    // 点击/触摸画布任意位置：直接发出重斩（鼠标左键或手指点屏幕）
+    canvas.addEventListener('pointerdown', (e) => {
+      if (G.mode !== 'fight') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return; // 只响应鼠标左键
+      e.preventDefault();
+      SFX.init();
+      clickAttack('heavy');
+    });
+
     // 游戏操作只使用鼠标点击（触屏点击同样适用），不绑定键盘。
     document.querySelectorAll('#touchBar button').forEach((btn) => {
       btn.addEventListener('click', (e) => {
