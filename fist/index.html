@@ -68,7 +68,7 @@
     <div><h1>一拳出击</h1><p>FIST SLAM</p></div>
   </div>
   <div class="enemy">
-    <div class="enemy-top"><span class="name">对手 · <span>花俊</span></span></div>
+    <div class="enemy-top"><span class="name">对手 · <span>叫花子</span></span></div>
     <div class="hpbar"><div id="hpFill"></div></div>
   </div>
   <div class="stats">
@@ -85,7 +85,7 @@
 <div id="result" class="hidden">
   <div class="panel">
     <div class="ko">K.O.!</div>
-    <div class="sub" id="resultSub">花俊已被打死</div>
+    <div class="sub" id="resultSub">叫花子已被打死</div>
     <div class="grid">
       <div class="cell"><b id="rTime">0.0s</b><span>击倒用时</span></div>
       <div class="cell"><b id="rCombo">0</b><span>最高连击</span></div>
@@ -115,6 +115,7 @@
     phase: 'play',          // play | ko
     hp: MAX_HP,
     punches: 0,
+    headHits: 0,
     combo: 0,
     maxCombo: 0,
     comboLeft: 0,
@@ -207,6 +208,7 @@
   let kneel = 0;
   let kowtow = 0;
   let kowtowT = -1;
+  let spread = 1;
   const hitWord = { text: '', t: 0, max: 0.55, x: 0, y: 0, crit: false };
   const particles = [];
   const floaters = [];
@@ -256,6 +258,13 @@
   function headCenter(){
     const s = layout.s;
     return { x: layout.oppX + head.hit * 26 * s, y: layout.ground - 312 * s + Math.sin(state.time * 2.1) * 3 * s + kneel * 90 * s + kowtow * 150 * s };
+  }
+  function visualStage(punches, headHits){
+    // 每次爆头删掉一个画面：优先删原第20帧，再删原第19帧，依次向前
+    if (!headHits) return punches;
+    const removeStart = 21 - headHits;
+    if (punches < removeStart) return punches;
+    return Math.min(30, punches + headHits);
   }
   function fistRest(){
     const s = layout.s;
@@ -307,7 +316,8 @@
     state.comboLeft = 1.5;
     const dmg = punch.dmg;
     state.totalDamage += dmg;
-    state.hp = Math.max(0, state.hp - 1); // 每次出拳命中扣 1 拳，打满 30 拳才死亡
+    if (crit) state.headHits++;
+    state.hp = Math.max(0, state.hp - (crit ? 2 : 1)); // 爆头每次额外扣 1 点：总击倒次数 30 → 29 → 28...
 
     head.hit = 1;
     opp.hitKick = 1;
@@ -413,9 +423,9 @@
   document.getElementById('againBtn').addEventListener('click', function(){ resetGame(); });
 
   function resetGame(){
-    state.phase = 'play'; state.hp = MAX_HP; state.punches = 0; state.combo = 0; state.maxCombo = 0;
+    state.phase = 'play'; state.hp = MAX_HP; state.punches = 0; state.headHits = 0; state.combo = 0; state.maxCombo = 0;
     state.comboLeft = 0; state.totalDamage = 0; state.elapsed = 0; state.started = false; state.koT = 0; state.resultShown = false;
-    opp.hitKick = 0; opp.hitFlash = 0; opp.bleed = 0; head.hit = 0; shake = 0; kneel = 0; kowtow = 0; kowtowT = -1;
+    opp.hitKick = 0; opp.hitFlash = 0; opp.bleed = 0; head.hit = 0; shake = 0; kneel = 0; kowtow = 0; kowtowT = -1; spread = 1;
     particles.length = 0; floaters.length = 0; rings.length = 0; bloodDrops.length = 0; shards.length = 0;
     punch.active = false; punch.t = 0; punch.hitDone = false;
     hitWord.t = 0;
@@ -445,7 +455,7 @@
     document.getElementById('rPunch').textContent = state.punches;
     document.getElementById('rDmg').textContent = state.totalDamage;
     const b = bestTime();
-    document.getElementById('resultSub').textContent = (prev === null || t <= prev) ? '花俊已被打死 · 新纪录！' : '花俊已被打死';
+    document.getElementById('resultSub').textContent = (prev === null || t <= prev) ? '叫花子已被打死 · 新纪录！' : '叫花子已被打死';
     if (b !== null) bestEl.textContent = b.toFixed(1) + 's';
     resultEl.classList.remove('hidden');
   }
@@ -687,7 +697,7 @@
       ctx.closePath(); ctx.save(); ctx.clip();
       if (sh.kind === 'body') {
         ctx.translate(-sh.cx, -sh.cy);
-        drawBodyShapes(s, 0, sh.kneel || 0, sh.kowtow || 0);
+        drawBodyShapes(s, 0, sh.kneel || 0, sh.kowtow || 0, 0);
       } else if (avatarReady && avatarImg.width) {
         ctx.drawImage(avatarImg, crop.sx, crop.sy, crop.sw, crop.sh, -dw / 2 - sh.cx, -dh / 2 - sh.cy, dw, dh);
       } else { ctx.fillStyle = '#e8aa70'; ctx.fillRect(-rx - sh.cx, -ry - sh.cy, rx * 2, ry * 2); }
@@ -704,21 +714,35 @@
     ctx.restore();
   }
 
-  function drawBodyShapes(s, bob, kneelPose, kowtowPose){
+  function drawBodyShapes(s, bob, kneelPose, kowtowPose, spreadPose){
     const kp = clamp(kneelPose || 0, 0, 1);
     const kw = clamp(kowtowPose || 0, 0, 1);
+    const sp = clamp(spreadPose || 0, 0, 1);
     const drop = kp * 90 * s;
 
-    // 正常站姿的双腿
+    // 正常站姿的双腿（开局“大”字姿势时向两侧岔开）
     if (kp < 0.5) {
+      const legAngle = sp * 0.42;
+      // 左腿
+      ctx.save();
+      ctx.translate(-27 * s, -138 * s); ctx.rotate(legAngle); ctx.translate(27 * s, 138 * s);
       ctx.fillStyle = '#1e293b';
       rr(-46 * s, -140 * s, 38 * s, 140 * s, 16 * s); ctx.fill();
-      rr(8 * s, -140 * s, 38 * s, 140 * s, 16 * s); ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.ellipse(-26 * s, 0, 30 * s, 13 * s, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      rr(-48 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill();
+      ctx.restore();
+      // 右腿
+      ctx.save();
+      ctx.translate(27 * s, -138 * s); ctx.rotate(-legAngle); ctx.translate(-27 * s, 138 * s);
+      ctx.fillStyle = '#1e293b';
+      rr(8 * s, -140 * s, 38 * s, 140 * s, 16 * s); ctx.fill();
+      ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.ellipse(28 * s, 0, 30 * s, 13 * s, 0, 0, 6.29); ctx.fill();
       ctx.fillStyle = '#ef4444';
-      rr(-48 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill(); rr(8 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill();
+      rr(8 * s, -8 * s, 42 * s, 6 * s, 3 * s); ctx.fill();
+      ctx.restore();
     }
 
     // 跪姿：双膝跪地，小腿/鞋收在身后
@@ -752,23 +776,39 @@
     rr(-62 * s, -155 * s + bob, 124 * s, 22 * s, 10 * s); ctx.fill();
     ctx.fillStyle = 'rgba(60,20,0,.55)';
     ctx.font = '900 ' + Math.round(20 * s) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('傻逼花俊', 0, -205 * s + bob, 104 * s);
+    ctx.fillText('叫花子', 0, -205 * s + bob, 104 * s);
 
     const armDrop = kw * 90 * s, armSpread = kw * 18 * s;
+    // 开局大字：双臂向两侧平伸，第三拳后回到拳击防守姿势
+    const lElbowX = lerp(-68, -112, sp) * s - armSpread;
+    const lElbowY = lerp(-186, -232, sp) * s + bob + armDrop * 0.6;
+    const lHandX = lerp(-34, -170, sp) * s - armSpread;
+    const lHandY = lerp(-248, -212, sp) * s + bob + armDrop;
+    const lGloveX = lerp(-34, -172, sp) * s - armSpread;
+    const lGloveY = lerp(-258, -220, sp) * s + bob + armDrop;
+    const rElbowX = lerp(68, 112, sp) * s + armSpread;
+    const rElbowY = lerp(-186, -232, sp) * s + bob + armDrop * 0.6;
+    const rHandX = lerp(34, 170, sp) * s + armSpread;
+    const rHandY = lerp(-248, -212, sp) * s + bob + armDrop;
+    const rGloveX = lerp(34, 172, sp) * s + armSpread;
+    const rGloveY = lerp(-258, -220, sp) * s + bob + armDrop;
     ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 24 * s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(-50 * s, -240 * s + bob); ctx.lineTo(-68 * s - armSpread, -186 * s + bob + armDrop * 0.6); ctx.lineTo(-34 * s - armSpread, -248 * s + bob + armDrop); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(50 * s, -240 * s + bob); ctx.lineTo(68 * s + armSpread, -186 * s + bob + armDrop * 0.6); ctx.lineTo(34 * s + armSpread, -248 * s + bob + armDrop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-50 * s, -240 * s + bob); ctx.lineTo(lElbowX, lElbowY); ctx.lineTo(lHandX, lHandY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(50 * s, -240 * s + bob); ctx.lineTo(rElbowX, rElbowY); ctx.lineTo(rHandX, rHandY); ctx.stroke();
     function glove(gx, gy2, r2){
       const gg = ctx.createRadialGradient(gx - r2 * .3, gy2 - r2 * .35, r2 * .1, gx, gy2, r2);
       gg.addColorStop(0, '#ff7b7b'); gg.addColorStop(0.6, '#ef233c'); gg.addColorStop(1, '#9b0f2b');
       ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(gx, gy2, r2, r2 * .88, 0, 0, 6.29); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(gx - r2 * .3, gy2 - r2 * .35, r2 * .32, r2 * .16, -0.4, 0, 6.29); ctx.fill();
     }
-    glove(-34 * s - armSpread, -258 * s + bob + armDrop, 25 * s);
-    glove(34 * s + armSpread, -258 * s + bob + armDrop, 25 * s);
+    glove(lGloveX, lGloveY, 25 * s);
+    glove(rGloveX, rGloveY, 25 * s);
 
+    ctx.save();
+    ctx.globalAlpha = 1 - kw;
     ctx.fillStyle = '#e8aa70';
     rr(-15 * s, -292 * s + bob, 30 * s, 34 * s, 10 * s); ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
@@ -895,14 +935,15 @@
     ctx.save();
     const push = opp.hitKick * 10 * s;
     ctx.translate(cx + push, gy);
-    drawBodyShapes(s, bob, kneel, kowtow);
-    drawBodyCracks(s, state.punches, bob, kneel, kowtow);
+    drawBodyShapes(s, bob, kneel, kowtow, spread);
+    const stage = visualStage(state.punches, state.headHits);
+    drawBodyCracks(s, stage, bob, kneel, kowtow);
 
     const hx = head.hit * 28 * s, hy = -312 * s + bob + drop + kowtow * 150 * s - head.hit * 6 * s;
     ctx.save();
     ctx.translate(hx, hy);
     ctx.rotate(head.hit * 0.32 + kneel * 0.06 + kowtow * 0.10);
-    drawAvatarHead(s, opp.hitFlash, state.punches, kowtow);
+    drawAvatarHead(s, opp.hitFlash, stage, kowtow);
     ctx.restore();
 
     if (state.hp > 0 && state.hp <= MAX_HP * 0.35) {
@@ -1109,10 +1150,15 @@
       if (punch.t >= punch.dur) { punch.active = false; }
     }
 
-    const targetKneel = (state.phase === 'play' && state.punches >= 25) ? 1 : 0;
+    const stage = visualStage(state.punches, state.headHits);
+    const targetSpread = (state.phase === 'play' && (stage < 3 || (stage >= 6 && stage < 9))) ? 1 : 0;
+    spread += (targetSpread - spread) * Math.min(1, dt * 8);
+    if (spread < 0.001) spread = 0;
+    if (spread > 0.999) spread = 1;
+    const targetKneel = (state.phase === 'play' && stage >= 20) ? 1 : 0;
     kneel += (targetKneel - kneel) * Math.min(1, dt * 12);
     if (kneel < 0.001) kneel = 0;
-    const targetKowtow = (state.phase === 'play' && state.punches >= 29) ? 1 : 0;
+    const targetKowtow = (state.phase === 'play' && stage >= 27) ? 1 : 0;
     kowtow += (targetKowtow - kowtow) * Math.min(1, dt * 10);
     if (kowtow < 0.001) kowtow = 0;
     if (kowtow > 0.999) kowtow = 1;
