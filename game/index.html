@@ -12,6 +12,12 @@
 
   /* ---------- HUD ---------- */
   .hud { position:absolute; top:14px; left:14px; display:flex; gap:10px; z-index:5; pointer-events:none; }
+  .home-link { position:absolute; top:14px; right:14px; z-index:15; display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:20px; background:rgba(20,40,10,.72); border:1px solid rgba(255,255,255,.3); color:#ffd93b; font-size:16px; font-weight:800; letter-spacing:1px; text-decoration:none; cursor:pointer; backdrop-filter:blur(3px); box-shadow:0 4px 14px rgba(0,0,0,.25); transition:background .15s,border-color .15s,color .15s; }
+  .home-link:hover { background:rgba(20,40,10,.92); border-color:#ffd93b; color:#fff; }
+  @media (max-width: 900px) {
+    .hud { max-width:calc(100% - 135px); flex-wrap:wrap; }
+    .home-link { top:8px; right:8px; padding:6px 11px; font-size:13px; }
+  }
   .chip { background:rgba(20,40,10,.62); color:#fff; padding:8px 14px; border-radius:20px; font-size:17px; font-weight:700; letter-spacing:1px; backdrop-filter:blur(3px); border:1px solid rgba(255,255,255,.25); display:flex; align-items:center; gap:7px; }
   .chip .num { color:#ffd93b; font-size:20px; min-width:28px; text-align:right; }
   .chip.combo { color:#ffe9a8; }
@@ -40,6 +46,7 @@
 <body>
 <div id="wrap">
   <canvas id="game"></canvas>
+  <a class="home-link" href="https://dahuajun.club/" aria-label="返回主页">← 返回主页</a>
 
   <!-- HUD -->
   <div class="hud">
@@ -122,7 +129,7 @@
   // ---------- 状态 ----------
   let state = 'menu'; // menu | playing | over
   let animals = [], bullets = [], particles = [], floaters = [], grassTufts = [], trees = [], clouds = [];
-  let hunter = { x: W / 2, y: H - 70, aimX: W / 2, aimY: 300, recoil: 0, muzzle: 0 };
+  let hunter = { x: W / 2, y: H / 2, aimX: W / 2, aimY: 300, recoil: 0, muzzle: 0 };
   let mouse = { x: W / 2, y: 300 };
   let score = 0, hits = 0, shots = 0, combo = 0, bestCombo = 0, ammo = 6, timeLeft = 60;
   let spawnTimer = 0, lastTs = 0, shake = 0;
@@ -431,7 +438,7 @@
     clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 90) { c.x = -90; c.y = 25 + Math.random() * 90; } });
     hunter.recoil = Math.max(0, hunter.recoil - dt * 6);
     hunter.muzzle = Math.max(0, hunter.muzzle - dt);
-    hunter.x += (mouse.x - hunter.x) * Math.min(1, dt * 4);
+    hunter.x = W / 2; // 猎人固定站在画面水平中间
 
     if (state !== 'playing') return;
 
@@ -526,6 +533,7 @@
   // ---------- 开始 / 结束 ----------
   function startGame() {
     score = 0; hits = 0; shots = 0; combo = 0; bestCombo = 0; ammo = 6;
+    hunter.x = W / 2; hunter.y = H / 2; hunter.recoil = 0; hunter.muzzle = 0;
     timeLeft = 60; animals = []; bullets = []; particles = []; floaters = [];
     spawnTimer = .3; state = 'playing';
     document.getElementById('startOverlay').classList.add('hidden');
