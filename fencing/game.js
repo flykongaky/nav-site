@@ -1566,13 +1566,6 @@
       drawPortrait(card.querySelector('canvas'), def);
       card.addEventListener('click', () => { SFX.init(); startGame(def.id); });
     });
-    // 返回主页：作为网格第 4 项，手机端与第二排角色卡同一排
-    const back = document.createElement('a');
-    back.className = 'back-home';
-    back.href = '/';
-    back.textContent = '← 返回主页';
-    back.setAttribute('aria-label', '返回主页');
-    box.appendChild(back);
   }
 
   function syncGuardButton() {
